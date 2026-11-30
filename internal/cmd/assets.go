@@ -29,9 +29,10 @@ var assetGetCmd = &cobra.Command{
 }
 
 var (
-	assetKind     string
-	assetOrderBy  string
-	assetTopLevel bool
+	assetKind       string
+	assetOwnerEmail string
+	assetOrderBy    string
+	assetTopLevel   bool
 )
 
 func init() {
@@ -43,6 +44,7 @@ func init() {
 	addPaginationFlags(assetListCmd)
 	f := assetListCmd.Flags()
 	f.StringVar(&assetKind, "kind", "", "Filter by asset kind (run 'fencer asset filters kind' for valid values)")
+	f.StringVar(&assetOwnerEmail, "owner", "", "Filter by the asset/device owner's email (e.g. an endpoint device's owner)")
 	f.StringVar(&assetOrderBy, "order-by", "", "Sort order: "+operations.AssetOrderByHelp+". Prefix with '-' for descending.")
 	f.BoolVar(&assetTopLevel, "top-level", false, "Only show top-level resources (no parent)")
 }
@@ -62,6 +64,7 @@ func runAssetList(cmd *cobra.Command, args []string) error {
 		OrganizationInput: operations.OrganizationInput{OrganizationSlug: slug},
 		PageInput:         operations.PageInput{Page: pageFlag, PageSize: pageSizeFlag},
 		Kind:              assetKind,
+		OwnerEmail:        assetOwnerEmail,
 		OrderBy:           operations.AssetOrderBy(assetOrderBy),
 	}
 	if assetTopLevel {
@@ -106,6 +109,19 @@ func runAssetList(cmd *cobra.Command, args []string) error {
 	return nil
 }
 
+func ownerDisplay(name, email string) string {
+	switch {
+	case name != "" && email != "":
+		return fmt.Sprintf("%s <%s>", name, email)
+	case email != "":
+		return email
+	case name != "":
+		return name
+	default:
+		return "—"
+	}
+}
+
 func runAssetGet(cmd *cobra.Command, args []string) error {
 	slug, err := resolveOrgSlug()
 	if err != nil {
@@ -141,6 +157,7 @@ func runAssetGet(cmd *cobra.Command, args []string) error {
 		{"Category", asset.Category},
 		{"Criticality", fmt.Sprintf("%d", asset.Criticality)},
 		{"Belongs to", asset.BelongsTo},
+		{"Owner", ownerDisplay(asset.OwnerName, asset.OwnerEmail)},
 		{"Type", asset.AssetType},
 	})
 	return nil

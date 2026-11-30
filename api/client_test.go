@@ -7,6 +7,7 @@ import (
 	"net/http"
 	"net/http/httptest"
 	"net/url"
+	"strings"
 	"testing"
 )
 
@@ -219,5 +220,52 @@ func TestScheduleScanOmitsBranchWhenEmpty(t *testing.T) {
 	}
 	if _, ok := gotBody["branch"]; ok {
 		t.Errorf("expected branch to be omitted, got %v", gotBody)
+	}
+}
+
+func TestDecodeResponseHTMLWithOKStatus(t *testing.T) {
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		w.Header().Set("Content-Type", "text/html")
+		_, _ = io.WriteString(w, "<html>challenge</html>")
+	}))
+	t.Cleanup(srv.Close)
+
+	var dest map[string]any
+	err := New(srv.URL, srv.Client()).Get("/x/", nil, &dest)
+	if err == nil {
+		t.Fatal("expected error")
+	}
+	want := "failed to decode response: API returned HTTP 200 with non-JSON body (text/html): <html>challenge</html>"
+	if !strings.HasPrefix(err.Error(), want) {
+		t.Fatalf("error = %q, want prefix %q", err.Error(), want)
+	}
+}
+
+func TestDecodeResponseHTMLErrorStatus(t *testing.T) {
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		w.Header().Set("Content-Type", "text/html")
+		w.WriteHeader(http.StatusForbidden)
+		_, _ = io.WriteString(w, "<h1>Access denied</h1>")
+	}))
+	t.Cleanup(srv.Close)
+
+	err := New(srv.URL, srv.Client()).Get("/x/", nil, nil)
+	want := "API error: API returned HTTP 403 with non-JSON body (text/html): <h1>Access denied</h1>"
+	if err == nil || !strings.HasPrefix(err.Error(), want) {
+		t.Fatalf("error = %v, want prefix %q", err, want)
+	}
+}
+
+func TestDecodeResponseJSONErrorStatusKeepsDetail(t *testing.T) {
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		w.WriteHeader(http.StatusNotFound)
+		_, _ = io.WriteString(w, `{"detail":"Not found."}`)
+	}))
+	t.Cleanup(srv.Close)
+
+	err := New(srv.URL, srv.Client()).Get("/x/", nil, nil)
+	want := `API error 404: {"detail":"Not found."}`
+	if err == nil || err.Error() != want {
+		t.Fatalf("error = %v, want %q", err, want)
 	}
 }

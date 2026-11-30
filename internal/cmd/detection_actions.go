@@ -129,7 +129,7 @@ func runDetectionUnassign(cmd *cobra.Command, args []string) error {
 	}
 	if current.AssigneeEmail == "" {
 		return writeJSONOrText(operations.DetectionsUnassignOutput{
-			Detection:         current,
+			Detection:         current.Summary(),
 			AlreadyUnassigned: true,
 		}, fmt.Sprintf("Detection %s is already unassigned", slug))
 	}

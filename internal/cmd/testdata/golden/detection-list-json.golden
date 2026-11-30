@@ -5,6 +5,8 @@
       "title": "Suspicious login",
       "severity": 1,
       "status": "new",
+      "confidence": 85,
+      "confidence_label": "Very Likely",
       "assignee_email": "alice@example.com",
       "assignee_name": "Alice"
     }

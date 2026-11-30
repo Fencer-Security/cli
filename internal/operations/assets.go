@@ -19,6 +19,8 @@ type Asset struct {
 	Category     string `json:"category"`
 	Description  string `json:"description"`
 	BelongsTo    string `json:"belongs_to"`
+	OwnerEmail   string `json:"owner_email"`
+	OwnerName    string `json:"owner_name"`
 	AssetType    string `json:"asset_type"`
 	Criticality  int    `json:"criticality"`
 }
@@ -31,6 +33,8 @@ func assetFromAPI(a api.AssetResource) Asset {
 		Category:     a.Category,
 		Description:  a.Description,
 		BelongsTo:    a.BelongsTo,
+		OwnerEmail:   a.OwnerEmail,
+		OwnerName:    a.OwnerName,
 		AssetType:    a.AssetType,
 		Criticality:  a.Criticality,
 	}
@@ -45,11 +49,12 @@ type assetInventoryFilter struct {
 type AssetsListInput struct {
 	OrganizationInput
 	PageInput
-	Search   string       `json:"search,omitempty" jsonschema:"text search across asset fields"`
-	Kind     string       `json:"kind,omitempty" jsonschema:"filter by asset kind"`
-	OrderBy  AssetOrderBy `json:"order_by,omitempty"`
-	Ordering string       `json:"ordering,omitempty" jsonschema:"alias for order_by"`
-	TopLevel *bool        `json:"top_level,omitempty" jsonschema:"only top-level assets"`
+	Search     string       `json:"search,omitempty" jsonschema:"text search across asset fields"`
+	Kind       string       `json:"kind,omitempty" jsonschema:"filter by asset kind"`
+	OwnerEmail string       `json:"owner_email,omitempty" jsonschema:"filter by the asset/device owner's email (e.g. an endpoint device's owner)"`
+	OrderBy    AssetOrderBy `json:"order_by,omitempty"`
+	Ordering   string       `json:"ordering,omitempty" jsonschema:"alias for order_by"`
+	TopLevel   *bool        `json:"top_level,omitempty" jsonschema:"only top-level assets"`
 }
 
 var AssetsList = Register(Operation[AssetsListInput, Page[Asset]]{
@@ -110,6 +115,7 @@ func (input AssetsListInput) filters() (url.Values, error) {
 	q := url.Values{}
 	q.Set("include_vulnerability_count", "false")
 	setIf(q, "search", input.Search)
+	setIf(q, "owner_email", input.OwnerEmail)
 	orderBy := string(input.OrderBy)
 	if orderBy == "" {
 		orderBy = input.Ordering

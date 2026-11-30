@@ -1,0 +1,15 @@
+{
+  "id": 7,
+  "title": "Upgrade lodash",
+  "status": "open",
+  "priority": 90,
+  "priority_level": "urgent",
+  "source_key": "lodash",
+  "vulnerability_count": 2,
+  "description": "Two services pin an old lodash.",
+  "instructions": "Bump and redeploy.",
+  "vulnerability_slugs": [
+    "vuln-a",
+    "vuln-b"
+  ]
+}

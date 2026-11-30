@@ -7,6 +7,8 @@
       "category": "web",
       "description": "checkout-service",
       "belongs_to": "acme",
+      "owner_email": "",
+      "owner_name": "",
       "asset_type": "application",
       "criticality": 80
     },
@@ -17,6 +19,8 @@
       "category": "code",
       "description": "acme-corp/web",
       "belongs_to": "acme",
+      "owner_email": "",
+      "owner_name": "",
       "asset_type": "repository",
       "criticality": 50
     }

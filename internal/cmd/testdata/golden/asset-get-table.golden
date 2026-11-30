@@ -7,4 +7,5 @@ Provider     Azure
 Category     web               
 Criticality  80                
 Belongs to   acme              
+Owner        —                 
 Type         application       

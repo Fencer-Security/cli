@@ -18,6 +18,8 @@ func TestPublicProjectionsOmitInternalIDs(t *testing.T) {
 		VulnerabilitySnapshot{Slug: "vuln-new1", AssetType: "repository", AssetName: "web-app"},
 		ScanScheduleResult{Message: "Scan scheduled", Slug: ptr("SCAN-202")},
 		FixerExecuteResult{Status: "pending", DetailsURL: "/fix/9/"},
+		FixResult{Attempt: "5f1c0d2e-7a3b-4c1d-9e8f-0a1b2c3d4e5f", Status: "success", Group: &FixResultGroup{Title: "Harden workflows", Vulnerabilities: []string{"vuln-abc"}}, PatchStats: &FixResultPatchStats{Files: 1}, DetailsURL: "/fix/9/"},
+		FixPatch{Patch: "diff --git a/x b/x\n"},
 		Page[Vulnerability]{Results: []Vulnerability{{Slug: "vuln-abc"}}},
 	}
 

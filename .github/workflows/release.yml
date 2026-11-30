@@ -73,6 +73,9 @@ jobs:
             - name: Install Syft
               uses: anchore/sbom-action/download-syft@3ad7283483fc7af8ff2b4ea19663c2d5ca935e26 # v0.24.2
 
+            - name: Install uv
+              uses: astral-sh/setup-uv@1c37ad07a6a961277cf70c0d37d6f313000f5884 # v10.3.0
+
             - name: Generate third-party notices
               run: make notices
 
@@ -93,7 +96,7 @@ jobs:
               uses: goreleaser/goreleaser-action@f06c13b6b1a9625abc9e6e439d9c05a8f2190e94 # v7.2.3
               with:
                   distribution: goreleaser
-                  version: v2.18.0
+                  version: v2.20.3
                   args: release --clean
               env:
                   GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}

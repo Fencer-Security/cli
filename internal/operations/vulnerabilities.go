@@ -39,6 +39,21 @@ func vulnerabilityFromAPI(v api.Vulnerability) Vulnerability {
 	}
 }
 
+// VulnerabilityDetail carries the long-form fields vulnerabilities.list omits to keep pages small.
+type VulnerabilityDetail struct {
+	Vulnerability
+	Description string `json:"description"`
+	Remediation string `json:"remediation"`
+}
+
+func vulnerabilityDetailFromAPI(v api.Vulnerability) VulnerabilityDetail {
+	return VulnerabilityDetail{
+		Vulnerability: vulnerabilityFromAPI(v),
+		Description:   v.Description,
+		Remediation:   v.Remediation,
+	}
+}
+
 type VulnerabilitiesListInput struct {
 	OrganizationInput
 	PageInput
@@ -128,24 +143,24 @@ type VulnerabilitiesGetInput struct {
 	Slug string `json:"slug" jsonschema:"vulnerability slug, e.g. vuln-abc123"`
 }
 
-var VulnerabilitiesGet = Register(Operation[VulnerabilitiesGetInput, Vulnerability]{
+var VulnerabilitiesGet = Register(Operation[VulnerabilitiesGetInput, VulnerabilityDetail]{
 	Name:        "vulnerabilities.get",
-	Description: "Get a single vulnerability by its slug, including full detail. Read-only.",
+	Description: "Get a single vulnerability by its slug, including full detail: description and remediation guidance. Read-only.",
 	Safety:      SafetyReadOnly,
 	Idempotent:  true,
 	Scopes:      []string{ScopeAPIRead},
-	run: func(_ context.Context, client *api.Client, input VulnerabilitiesGetInput) (Vulnerability, error) {
+	run: func(_ context.Context, client *api.Client, input VulnerabilitiesGetInput) (VulnerabilityDetail, error) {
 		org, err := input.require()
 		if err != nil {
-			return Vulnerability{}, err
+			return VulnerabilityDetail{}, err
 		}
 		if input.Slug == "" {
-			return Vulnerability{}, fmt.Errorf("slug is required")
+			return VulnerabilityDetail{}, fmt.Errorf("slug is required")
 		}
 		vuln, err := client.GetVulnerability(org, input.Slug)
 		if err != nil {
-			return Vulnerability{}, err
+			return VulnerabilityDetail{}, err
 		}
-		return vulnerabilityFromAPI(*vuln), nil
+		return vulnerabilityDetailFromAPI(*vuln), nil
 	},
 })

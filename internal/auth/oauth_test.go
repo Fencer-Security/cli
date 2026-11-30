@@ -202,3 +202,30 @@ func TestRandomURLTokenIsUnique(t *testing.T) {
 		t.Fatalf("token too short: %q", a)
 	}
 }
+
+func TestRefreshReportsHTMLResponse(t *testing.T) {
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		w.Header().Set("Content-Type", "text/html")
+		_, _ = io.WriteString(w, "<html>blocked</html>")
+	}))
+	t.Cleanup(srv.Close)
+
+	_, err := Refresh(srv.URL, "client", "refresh")
+	want := "failed to parse token response: API returned HTTP 200 with non-JSON body (text/html): <html>blocked</html>"
+	if err == nil || !strings.HasPrefix(err.Error(), want) {
+		t.Fatalf("error = %v, want prefix %q", err, want)
+	}
+}
+
+func TestRefreshReportsNonJSONErrorBody(t *testing.T) {
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		w.WriteHeader(http.StatusBadGateway)
+		_, _ = io.WriteString(w, "upstream down")
+	}))
+	t.Cleanup(srv.Close)
+
+	_, err := Refresh(srv.URL, "client", "refresh")
+	if err == nil || !strings.Contains(err.Error(), "token request failed: API returned HTTP 502 with non-JSON body") || !strings.Contains(err.Error(), "upstream down") {
+		t.Fatalf("error = %v", err)
+	}
+}

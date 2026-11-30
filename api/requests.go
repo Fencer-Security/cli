@@ -5,6 +5,8 @@ import (
 	"encoding/json"
 	"fmt"
 
+	openapi_types "github.com/oapi-codegen/runtime/types"
+
 	"fencer/cli/api/schema"
 )
 
@@ -196,6 +198,37 @@ func (c *Client) ExecuteVulnerabilityFixer(orgSlug, vulnSlug string) (*FixerExec
 	return &resp, nil
 }
 
+// GetVulnerabilityFixResult returns the latest fix of a vulnerability, fixed on its own or in a group fix.
+func (c *Client) GetVulnerabilityFixResult(orgSlug, vulnSlug string) (*FixResult, error) {
+	req, err := schema.NewVulnerabilitiesFixRetrieveRequest(c.BaseURL, orgSlug, vulnSlug)
+	if err != nil {
+		return nil, err
+	}
+	var result FixResult
+	if err := c.do(req, &result); err != nil {
+		return nil, err
+	}
+	return &result, nil
+}
+
+// GetVulnerabilityFixPatch returns a fix's patch as a unified diff: the attempt FixResult.Attempt names,
+// or the latest when attempt is empty.
+func (c *Client) GetVulnerabilityFixPatch(orgSlug, vulnSlug, attempt string) (string, error) {
+	params := &schema.VulnerabilitiesFixPatchRetrieveParams{}
+	if attempt != "" {
+		var id openapi_types.UUID
+		if err := id.UnmarshalText([]byte(attempt)); err != nil {
+			return "", fmt.Errorf("invalid fix attempt %q: %w", attempt, err)
+		}
+		params.Attempt = &id
+	}
+	req, err := schema.NewVulnerabilitiesFixPatchRetrieveRequest(c.BaseURL, orgSlug, vulnSlug, params)
+	if err != nil {
+		return "", err
+	}
+	return c.doText(req)
+}
+
 // AssignDetection assigns (or unassigns with nil userID) a detection.
 func (c *Client) AssignDetection(orgSlug, detectionSlug string, userID *int) (*Detection, error) {
 	payload, err := marshalAssign(userID)
@@ -282,13 +315,13 @@ func (c *Client) GetDetections(orgSlug string, opts ListOptions) (*Paginated[Det
 	return newPaginated(opts, resp), nil
 }
 
-// GetDetection returns a single detection by slug.
-func (c *Client) GetDetection(orgSlug string, slug string) (*Detection, error) {
+// GetDetection returns a single detection by slug, with the full retrieve payload.
+func (c *Client) GetDetection(orgSlug string, slug string) (*DetectionDetail, error) {
 	req, err := schema.NewDetectionsRetrieveRequest(c.BaseURL, orgSlug, slug)
 	if err != nil {
 		return nil, err
 	}
-	var detection Detection
+	var detection DetectionDetail
 	if err := c.do(req, &detection); err != nil {
 		return nil, err
 	}
@@ -383,6 +416,47 @@ func (c *Client) ScheduleScan(orgSlug, assetSlug, branch string) (*TriggerScanRe
 		return nil, err
 	}
 	return &resp, nil
+}
+
+// ScheduleCIImageScan queues a scan of the exact digest an image reference resolves to, recording
+// the CI run that asked for it.
+func (c *Client) ScheduleCIImageScan(orgSlug string, body schema.CiImageScanWrite) (*CIImageScan, error) {
+	req, err := schema.NewCiImageScansCreateRequestWithApplicationVndFencerV1PlusJSONBody(c.BaseURL, orgSlug, body)
+	if err != nil {
+		return nil, err
+	}
+	var resp CIImageScan
+	if err := c.do(req, &resp); err != nil {
+		return nil, err
+	}
+	return &resp, nil
+}
+
+// ListTasks returns the organization's tasks (all statuses), paginated.
+func (c *Client) ListTasks(orgSlug string, opts ListOptions) (*Paginated[Task], error) {
+	req, err := schema.NewTasksListRequest(c.BaseURL, orgSlug, nil)
+	if err != nil {
+		return nil, err
+	}
+	applyQuery(req, opts.queryValues())
+	var resp PaginatedResponse[Task]
+	if err := c.do(req, &resp); err != nil {
+		return nil, err
+	}
+	return newPaginated(opts, resp), nil
+}
+
+// GetTask returns a single agent task by its source_key.
+func (c *Client) GetTask(orgSlug string, sourceKey string) (*TaskDetail, error) {
+	req, err := schema.NewTasksRetrieveRequest(c.BaseURL, orgSlug, sourceKey)
+	if err != nil {
+		return nil, err
+	}
+	var task TaskDetail
+	if err := c.do(req, &task); err != nil {
+		return nil, err
+	}
+	return &task, nil
 }
 
 // GetScan returns the unified scan detail for any scan type.

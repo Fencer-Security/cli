@@ -139,6 +139,22 @@ func TestRequestContracts(t *testing.T) {
 			call:        func(c *Client) error { _, err := c.ExecuteVulnerabilityFixer(contractOrg, contractSlug); return err },
 		},
 		{
+			name:        "GetVulnerabilityFixResult",
+			method:      http.MethodGet,
+			escapedPath: "/api/v1/org/" + contractEncodedOrg + "/vulnerabilities/" + contractEncodedSlug + "/fix/",
+			call:        func(c *Client) error { _, err := c.GetVulnerabilityFixResult(contractOrg, contractSlug); return err },
+		},
+		{
+			name:        "GetVulnerabilityFixPatch",
+			method:      http.MethodGet,
+			escapedPath: "/api/v1/org/" + contractEncodedOrg + "/vulnerabilities/" + contractEncodedSlug + "/fix/patch/",
+			query:       url.Values{"attempt": {"5f1c0d2e-7a3b-4c1d-9e8f-0a1b2c3d4e5f"}},
+			call: func(c *Client) error {
+				_, err := c.GetVulnerabilityFixPatch(contractOrg, contractSlug, "5f1c0d2e-7a3b-4c1d-9e8f-0a1b2c3d4e5f")
+				return err
+			},
+		},
+		{
 			name:        "AssignDetection",
 			method:      http.MethodPost,
 			escapedPath: "/api/v1/org/" + contractEncodedOrg + "/detections/" + contractEncodedSlug + "/assign/",

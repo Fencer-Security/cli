@@ -1,0 +1,22 @@
+FIELD         VALUE                                                             
+────────────────────────────────────────────────────────────────────────────────
+Status        success                                                           
+Fixed in      group fix: Harden GitHub Actions workflows                        
+Repository    acme/web                                                          
+Pull request  none                                                              
+Started       2026-11-12T10:00:00Z                                              
+Details       https://app.fencer.dev/a/acme/agents/chat/5f1c/?vuln=vuln-abc123  
+
+Vulnerabilities in this group fix
+vuln-abc123
+vuln-def456
+
+No pull request
+The patch changes files under .github/workflows/, which Fencer's GitHub App isn't allowed to change. Apply the patch yourself.
+
+Summary
+## Summary
+Pinned actions/checkout to a commit SHA.
+
+Patch
+1 file changed, +1 -1. Print it with: fencer vuln fix-result vuln-abc123 --patch

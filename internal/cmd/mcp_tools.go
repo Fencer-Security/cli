@@ -19,6 +19,8 @@ func registerMCPTools(server *mcp.Server, client *api.Client) {
 	addOrgMCPTool(server, client, operations.VulnerabilitiesUndefer)
 	addOrgMCPTool(server, client, operations.VulnerabilitiesSetPriority)
 	addOrgMCPTool(server, client, operations.VulnerabilitiesFix)
+	addOrgMCPTool(server, client, operations.VulnerabilitiesFixResult)
+	addOrgMCPTool(server, client, operations.VulnerabilitiesFixPatch)
 	addOrgMCPTool(server, client, operations.DetectionsList)
 	addOrgMCPTool(server, client, operations.DetectionsGet)
 	addOrgMCPTool(server, client, operations.DetectionsAssign)
@@ -35,5 +37,8 @@ func registerMCPTools(server *mcp.Server, client *api.Client) {
 	addOrgMCPTool(server, client, operations.ScansListVulnerabilities)
 	addOrgMCPTool(server, client, operations.ScansDiff)
 	addOrgMCPTool(server, client, operations.ScansSchedule)
+	addOrgMCPTool(server, client, operations.ScansScanImage)
 	addOrgMCPTool(server, client, operations.IdentitiesList)
+	addOrgMCPTool(server, client, operations.TasksList)
+	addOrgMCPTool(server, client, operations.TasksGet)
 }

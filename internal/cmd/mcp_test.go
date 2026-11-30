@@ -474,6 +474,51 @@ func TestMCPDetectionToolsPaths(t *testing.T) {
 	}
 }
 
+func TestMCPDetectionGetExposesEvidence(t *testing.T) {
+	setupActionTest(t)
+	cs, _ := newMCPSession(t, func(*http.Request) (int, string) {
+		return 200, `{"slug":"DET-9C4","title":"Suspicious login","detection_rule":"suspicious_login","confidence":85,"confidence_label":"High","asset_name":"acme/web","detected_at":"2026-09-16T18:56:10Z","description":"why","recommendations":["look at it"],"extra_details":{"rule_results":[{"REPO":"acme/web","IDS":"[{\"_ID\":\"sha256=7d30\",\"_DATETIME\":\"2026-09-16T18:56:05Z\"}]"}]}}`
+	})
+
+	tools, err := cs.ListTools(context.Background(), nil)
+	if err != nil {
+		t.Fatalf("list tools: %v", err)
+	}
+	var schema string
+	for _, tool := range tools.Tools {
+		if tool.Name != "detections.get" {
+			continue
+		}
+		encoded, err := json.Marshal(tool.OutputSchema)
+		if err != nil {
+			t.Fatalf("marshal output schema: %v", err)
+		}
+		schema = string(encoded)
+	}
+	if schema == "" {
+		t.Fatal("detections.get tool not found")
+	}
+	for _, field := range []string{"detection_rule", "confidence", "asset_name", "detected_at", "description", "recommendations", "events", "evidence", "extra_details"} {
+		if !strings.Contains(schema, `"`+field+`"`) {
+			t.Errorf("output schema missing %q: %s", field, schema)
+		}
+	}
+
+	result := callTool(t, cs, "detections.get", map[string]any{"organization_slug": "acme", "slug": "DET-9C4"})
+	if result.IsError {
+		t.Fatalf("detections.get: %s", toolText(t, result))
+	}
+	payload, err := json.Marshal(result.StructuredContent)
+	if err != nil {
+		t.Fatalf("marshal structured content: %v", err)
+	}
+	for _, want := range []string{`"sha256=7d30"`, `"2026-09-16T18:56:05Z"`, `"extra_details"`, `"look at it"`} {
+		if !strings.Contains(string(payload), want) {
+			t.Errorf("structured content missing %s: %s", want, payload)
+		}
+	}
+}
+
 func TestMCPVulnerabilitiesAssignPostsUserID(t *testing.T) {
 	setupActionTest(t)
 	cs, recs := newMCPSession(t, func(r *http.Request) (int, string) {
@@ -572,5 +617,96 @@ func TestMCPDoesNotGuessOrganizationWhenSeveralAreAccessible(t *testing.T) {
 	}
 	if len(*recs) != 1 {
 		t.Fatalf("expected organizations.list probe only, got %d: %+v", len(*recs), *recs)
+	}
+}
+
+const mcpFixResultJSON = `{"attempt":"5f1c0d2e-7a3b-4c1d-9e8f-0a1b2c3d4e5f","status":"success","started_at":"2026-11-12T10:00:00Z","updated_at":"2026-11-12T10:05:00Z",` +
+	`"group":null,"repository":"acme/api","pull_request_state":null,"pull_request_number":null,"pull_request_url":null,` +
+	`"no_pull_request_reason":"github_workflows","no_pull_request_message":"Apply the patch yourself.","error":null,` +
+	`"summary":"## Summary\nPinned actions.","patch_stats":{"files":1,"additions":1,"deletions":1},"output_expired":false,` +
+	`"details_url":"https://app.fencer.dev/a/acme/agents/chat/1/"}`
+
+func TestMCPVulnerabilityFixResultIsReadOnly(t *testing.T) {
+	setupActionTest(t)
+	cs, _ := newMCPSession(t, func(*http.Request) (int, string) { return 200, mcpFixResultJSON })
+
+	tools, err := cs.ListTools(context.Background(), nil)
+	if err != nil {
+		t.Fatalf("list tools: %v", err)
+	}
+	for _, tool := range tools.Tools {
+		if tool.Name != "vulnerabilities.fix_result" {
+			continue
+		}
+		output, err := json.Marshal(tool.OutputSchema)
+		if err != nil {
+			t.Fatalf("marshal output schema: %v", err)
+		}
+		if !strings.Contains(string(output), `"patch_stats"`) || !strings.Contains(string(output), `"attempt"`) {
+			t.Errorf("output schema missing patch_stats or attempt: %s", output)
+		}
+		if tool.Annotations == nil || !tool.Annotations.ReadOnlyHint || tool.Annotations.DestructiveHint == nil || *tool.Annotations.DestructiveHint {
+			t.Errorf("unexpected annotations: %+v", tool.Annotations)
+		}
+		return
+	}
+	t.Fatal("vulnerabilities.fix_result tool not found")
+}
+
+func TestMCPVulnerabilityFixResultLeavesThePatchOut(t *testing.T) {
+	setupActionTest(t)
+	cs, recs := newMCPSession(t, func(*http.Request) (int, string) { return 200, mcpFixResultJSON })
+
+	res := callTool(t, cs, "vulnerabilities.fix_result", map[string]any{"organization_slug": "acme", "slug": "vuln-abc"})
+
+	if res.IsError {
+		t.Fatalf("tool error: %s", toolText(t, res))
+	}
+	if len(*recs) != 1 || (*recs)[0].Method != http.MethodGet || (*recs)[0].Path != "/api/v1/org/acme/vulnerabilities/vuln-abc/fix/" {
+		t.Fatalf("unexpected requests %+v", *recs)
+	}
+	structured, err := json.Marshal(res.StructuredContent)
+	if err != nil {
+		t.Fatalf("marshal structured content: %v", err)
+	}
+	if strings.Contains(string(structured), `"patch":`) || !strings.Contains(string(structured), `"patch_stats":{"additions":1,"deletions":1,"files":1}`) {
+		t.Errorf("structured content should carry patch_stats and no patch: %s", structured)
+	}
+}
+
+func TestMCPVulnerabilityFixPatchReturnsTheDiff(t *testing.T) {
+	setupActionTest(t)
+	cs, recs := newMCPSession(t, func(*http.Request) (int, string) { return 200, "diff --git a/ci.yml b/ci.yml\n" })
+
+	tools, err := cs.ListTools(context.Background(), nil)
+	if err != nil {
+		t.Fatalf("list tools: %v", err)
+	}
+	readOnly := false
+	for _, tool := range tools.Tools {
+		if tool.Name == "vulnerabilities.fix_patch" {
+			readOnly = tool.Annotations != nil && tool.Annotations.ReadOnlyHint
+		}
+	}
+	if !readOnly {
+		t.Errorf("vulnerabilities.fix_patch is missing or not read-only")
+	}
+
+	res := callTool(t, cs, "vulnerabilities.fix_patch", map[string]any{
+		"organization_slug": "acme", "slug": "vuln-abc", "attempt": "5f1c0d2e-7a3b-4c1d-9e8f-0a1b2c3d4e5f",
+	})
+
+	if res.IsError {
+		t.Fatalf("tool error: %s", toolText(t, res))
+	}
+	if len(*recs) != 1 || (*recs)[0].Path != "/api/v1/org/acme/vulnerabilities/vuln-abc/fix/patch/" || (*recs)[0].Query != "attempt=5f1c0d2e-7a3b-4c1d-9e8f-0a1b2c3d4e5f" {
+		t.Fatalf("unexpected requests %+v", *recs)
+	}
+	structured, err := json.Marshal(res.StructuredContent)
+	if err != nil {
+		t.Fatalf("marshal structured content: %v", err)
+	}
+	if !strings.Contains(string(structured), `"patch":"diff --git a/ci.yml b/ci.yml\n"`) {
+		t.Errorf("structured content missing the patch: %s", structured)
 	}
 }

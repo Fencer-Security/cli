@@ -10,22 +10,26 @@ import (
 )
 
 type Detection struct {
-	Slug          string `json:"slug"`
-	Title         string `json:"title"`
-	Severity      int    `json:"severity"`
-	Status        string `json:"status"`
-	AssigneeEmail string `json:"assignee_email"`
-	AssigneeName  string `json:"assignee_name"`
+	Slug            string `json:"slug"`
+	Title           string `json:"title"`
+	Severity        int    `json:"severity"`
+	Status          string `json:"status"`
+	Confidence      int    `json:"confidence"`
+	ConfidenceLabel string `json:"confidence_label"`
+	AssigneeEmail   string `json:"assignee_email"`
+	AssigneeName    string `json:"assignee_name"`
 }
 
 func detectionFromAPI(d api.Detection) Detection {
 	return Detection{
-		Slug:          d.Slug,
-		Title:         d.Title,
-		Severity:      d.Severity,
-		Status:        d.Status,
-		AssigneeEmail: d.AssigneeEmail,
-		AssigneeName:  d.AssigneeName,
+		Slug:            d.Slug,
+		Title:           d.Title,
+		Severity:        d.Severity,
+		Status:          d.Status,
+		Confidence:      d.Confidence,
+		ConfidenceLabel: d.ConfidenceLabel,
+		AssigneeEmail:   d.AssigneeEmail,
+		AssigneeName:    d.AssigneeName,
 	}
 }
 
@@ -89,29 +93,120 @@ func (input DetectionsListInput) filters(client *api.Client, org string) (url.Va
 	return q, nil
 }
 
+// DetectionDetail is the triage view of a detection: the whole retrieve payload
+// plus the source events and evaluated attributes decoded out of ExtraDetails.
+type DetectionDetail struct {
+	Slug                     string              `json:"slug"`
+	UID                      string              `json:"uid"`
+	EventID                  string              `json:"event_id"`
+	Title                    string              `json:"title"`
+	Description              string              `json:"description"`
+	Severity                 int                 `json:"severity"`
+	Status                   string              `json:"status"`
+	Confidence               int                 `json:"confidence"`
+	ConfidenceLabel          string              `json:"confidence_label"`
+	DetectionRule            string              `json:"detection_rule"`
+	DetectionRuleDisplayName string              `json:"detection_rule_display_name"`
+	AssetName                string              `json:"asset_name"`
+	AssetType                string              `json:"asset_type"`
+	AssetStagedName          string              `json:"asset_staged_name"`
+	AssigneeEmail            string              `json:"assignee_email"`
+	AssigneeName             string              `json:"assignee_name"`
+	DetectedAt               string              `json:"detected_at"`
+	GroupingKey              string              `json:"grouping_key"`
+	ActorKey                 string              `json:"actor_key"`
+	TemporalKey              string              `json:"temporal_key"`
+	LinearIssueKey           string              `json:"linear_issue_key"`
+	JiraIssueKey             string              `json:"jira_issue_key"`
+	Recommendations          []string            `json:"recommendations"`
+	Events                   []DetectionEvent    `json:"events"`
+	Evidence                 []DetectionEvidence `json:"evidence"`
+	ExtraDetails             any                 `json:"extra_details"`
+}
+
+func detectionDetailFromAPI(d api.DetectionDetail) DetectionDetail {
+	return DetectionDetail{
+		Slug:                     d.Slug,
+		UID:                      d.UID,
+		EventID:                  d.EventID,
+		Title:                    d.Title,
+		Description:              d.Description,
+		Severity:                 d.Severity,
+		Status:                   d.Status,
+		Confidence:               d.Confidence,
+		ConfidenceLabel:          d.ConfidenceLabel,
+		DetectionRule:            d.DetectionRule,
+		DetectionRuleDisplayName: d.DetectionRuleDisplayName,
+		AssetName:                d.AssetName,
+		AssetType:                d.AssetType,
+		AssetStagedName:          d.AssetStagedName,
+		AssigneeEmail:            d.AssigneeEmail,
+		AssigneeName:             d.AssigneeName,
+		DetectedAt:               d.DetectedAt,
+		GroupingKey:              d.GroupingKey,
+		ActorKey:                 d.ActorKey,
+		TemporalKey:              d.TemporalKey,
+		LinearIssueKey:           d.LinearIssueKey,
+		JiraIssueKey:             d.JiraIssueKey,
+		Recommendations:          stringList(d.Recommendations),
+		Events:                   detectionEvents(d.ExtraDetails),
+		Evidence:                 detectionEvidence(d.ExtraDetails),
+		ExtraDetails:             d.ExtraDetails,
+	}
+}
+
+// Summary narrows a detail back to the list projection, for the mutation
+// outputs that report on a detection rather than render it.
+func (d DetectionDetail) Summary() Detection {
+	return Detection{
+		Slug:          d.Slug,
+		Title:         d.Title,
+		Severity:      d.Severity,
+		Status:        d.Status,
+		AssigneeEmail: d.AssigneeEmail,
+		AssigneeName:  d.AssigneeName,
+	}
+}
+
+// stringList reads the recommendations JSON field, which the model only
+// promises is a list.
+func stringList(value any) []string {
+	items, ok := value.([]any)
+	if !ok {
+		return nil
+	}
+	var out []string
+	for _, item := range items {
+		if rendered := displayValue(item); rendered != "" {
+			out = append(out, rendered)
+		}
+	}
+	return out
+}
+
 type DetectionsGetInput struct {
 	OrganizationInput
 	Slug string `json:"slug" jsonschema:"detection slug, e.g. DET-9C4"`
 }
 
-var DetectionsGet = Register(Operation[DetectionsGetInput, Detection]{
+var DetectionsGet = Register(Operation[DetectionsGetInput, DetectionDetail]{
 	Name:        "detections.get",
-	Description: "Get a single SIEM detection by its slug. Read-only.",
+	Description: "Get a single SIEM detection by its slug, including the rule, the evaluated evidence, and the source event IDs. Read-only.",
 	Safety:      SafetyReadOnly,
 	Idempotent:  true,
 	Scopes:      []string{ScopeAPIRead},
-	run: func(_ context.Context, client *api.Client, input DetectionsGetInput) (Detection, error) {
+	run: func(_ context.Context, client *api.Client, input DetectionsGetInput) (DetectionDetail, error) {
 		org, err := input.require()
 		if err != nil {
-			return Detection{}, err
+			return DetectionDetail{}, err
 		}
 		if input.Slug == "" {
-			return Detection{}, fmt.Errorf("slug is required")
+			return DetectionDetail{}, fmt.Errorf("slug is required")
 		}
 		detection, err := client.GetDetection(org, input.Slug)
 		if err != nil {
-			return Detection{}, err
+			return DetectionDetail{}, err
 		}
-		return detectionFromAPI(*detection), nil
+		return detectionDetailFromAPI(*detection), nil
 	},
 })

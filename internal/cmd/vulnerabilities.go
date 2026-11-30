@@ -1,6 +1,8 @@
 package cmd
 
 import (
+	"fmt"
+
 	"github.com/spf13/cobra"
 
 	"fencer/cli/api"
@@ -163,5 +165,11 @@ func runVulnGet(cmd *cobra.Command, args []string) error {
 		{"Assignee", formatAssignee(vuln.AssigneeEmail)},
 		{"URL", vuln.WebURL},
 	})
+	if vuln.Description != "" {
+		fmt.Printf("\nDescription\n%s\n", sanitizeTerminal(vuln.Description))
+	}
+	if vuln.Remediation != "" {
+		fmt.Printf("\nRemediation\n%s\n", sanitizeTerminal(vuln.Remediation))
+	}
 	return nil
 }

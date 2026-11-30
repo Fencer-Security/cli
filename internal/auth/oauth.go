@@ -16,6 +16,8 @@ import (
 	"runtime"
 	"strings"
 	"time"
+
+	"fencer/cli/internal/httpresp"
 )
 
 var errOAuthRedirect = errors.New("OAuth endpoint returned a redirect")
@@ -93,16 +95,20 @@ func register(baseURL, redirectURI string) (string, error) {
 	}
 	defer func() { _ = resp.Body.Close() }()
 
+	respBody, err := io.ReadAll(resp.Body)
+	if err != nil {
+		return "", fmt.Errorf("failed to read registration response: %w", err)
+	}
+
 	if resp.StatusCode != http.StatusCreated {
-		respBody, _ := io.ReadAll(resp.Body)
-		return "", fmt.Errorf("registration failed with status %d: %s", resp.StatusCode, string(respBody))
+		return "", httpresp.New("registration failed", resp, respBody)
 	}
 
 	var result struct {
 		ClientID string `json:"client_id"`
 	}
-	if err := json.NewDecoder(resp.Body).Decode(&result); err != nil {
-		return "", fmt.Errorf("failed to parse registration response: %w", err)
+	if err := httpresp.DecodeJSON("failed to parse registration response", resp, respBody, &result); err != nil {
+		return "", err
 	}
 	return result.ClientID, nil
 }
@@ -197,7 +203,7 @@ func Revoke(baseURL, clientID, token string) error {
 
 	if resp.StatusCode != http.StatusOK && resp.StatusCode != http.StatusNoContent {
 		body, _ := io.ReadAll(resp.Body)
-		return fmt.Errorf("revocation failed with status %d: %s", resp.StatusCode, string(body))
+		return httpresp.New("revocation failed", resp, body)
 	}
 	return nil
 }
@@ -275,7 +281,7 @@ func postToken(tokenURL string, params url.Values) (*TokenData, error) {
 			}
 			return nil, fmt.Errorf("token request failed with status %d: %s", resp.StatusCode, msg)
 		}
-		return nil, fmt.Errorf("token request failed with status %d", resp.StatusCode)
+		return nil, httpresp.New("token request failed", resp, body)
 	}
 
 	var result struct {
@@ -283,8 +289,8 @@ func postToken(tokenURL string, params url.Values) (*TokenData, error) {
 		RefreshToken string `json:"refresh_token"`
 		ExpiresIn    int    `json:"expires_in"`
 	}
-	if err := json.Unmarshal(body, &result); err != nil {
-		return nil, fmt.Errorf("failed to parse token response: %w", err)
+	if err := httpresp.DecodeJSON("failed to parse token response", resp, body, &result); err != nil {
+		return nil, err
 	}
 	if result.AccessToken == "" {
 		return nil, fmt.Errorf("token response missing access_token")

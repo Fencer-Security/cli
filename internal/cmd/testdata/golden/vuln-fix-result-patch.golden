@@ -1,0 +1,6 @@
+diff --git a/.github/workflows/ci.yml b/.github/workflows/ci.yml
+--- a/.github/workflows/ci.yml
++++ b/.github/workflows/ci.yml
+@@ -1 +1 @@
+-      - uses: actions/checkout@v4
++      - uses: actions/checkout@11d5960 # v4.4.0

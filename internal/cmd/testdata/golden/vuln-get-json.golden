@@ -9,5 +9,7 @@
   "asset_resource_kind": "repository",
   "assignee_email": "alice@example.com",
   "assignee_name": "Alice Smith",
-  "web_url": "https://app.fencer.dev/a/acme/vulnerabilities/vuln-abc123/"
+  "web_url": "https://app.fencer.dev/a/acme/vulnerabilities/vuln-abc123/",
+  "description": "The login form concatenates user input into a raw SQL query.",
+  "remediation": "Use parameterized queries for every database call."
 }

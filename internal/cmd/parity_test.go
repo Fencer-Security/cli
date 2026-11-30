@@ -20,6 +20,7 @@ var localOnlyCommandExemptions = map[string]bool{
 	"org use": true,
 	"mcp":     true,
 	"version": true,
+	"whoami":  true,
 }
 
 var pendingCLIMigrations = map[string]string{}

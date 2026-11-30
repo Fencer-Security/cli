@@ -1,6 +1,10 @@
 package cmd
 
 import (
+	"fmt"
+	"strconv"
+	"strings"
+
 	"github.com/spf13/cobra"
 
 	"fencer/cli/api"
@@ -118,12 +122,101 @@ func runDetectionGet(cmd *cobra.Command, args []string) error {
 		return outputJSON(detection)
 	}
 
-	printTable([]string{"FIELD", "VALUE"}, [][]string{
-		{"SLUG", detection.Slug},
+	printDetectionDetail(detection)
+	return nil
+}
+
+// maxEventRows caps the Events table; --output json carries the full list.
+const maxEventRows = 20
+
+func printDetectionDetail(detection operations.DetectionDetail) {
+	rows := [][]string{
+		{"Slug", detection.Slug},
 		{"Title", detection.Title},
 		{"Severity", api.SeverityName(detection.Severity)},
 		{"Status", detection.Status},
+		{"Confidence", formatConfidence(detection.Confidence, detection.ConfidenceLabel)},
+		{"Rule", formatDetectionRule(detection)},
+		{"Asset", orDash(formatAsset(detection.AssetType, detectionAssetName(detection)))},
+		{"Detected at", orDash(detection.DetectedAt)},
 		{"Assignee", formatAssignee(detection.AssigneeEmail)},
-	})
-	return nil
+	}
+	rows = appendIfSet(rows, "Actor key", detection.ActorKey)
+	rows = appendIfSet(rows, "Grouping key", detection.GroupingKey)
+	rows = appendIfSet(rows, "Temporal key", detection.TemporalKey)
+	rows = appendIfSet(rows, "Linear issue", detection.LinearIssueKey)
+	rows = appendIfSet(rows, "Jira issue", detection.JiraIssueKey)
+	printTable([]string{"FIELD", "VALUE"}, rows)
+
+	if detection.Description != "" {
+		fmt.Printf("\nDescription\n%s\n", sanitizeTerminal(detection.Description))
+	}
+
+	if len(detection.Recommendations) > 0 {
+		fmt.Println("\nRecommendations")
+		for i, recommendation := range detection.Recommendations {
+			fmt.Printf("%d. %s\n", i+1, sanitizeTerminal(recommendation))
+		}
+	}
+
+	if len(detection.Evidence) > 0 {
+		fmt.Println("\nEvidence")
+		evidence := make([][]string, len(detection.Evidence))
+		for i, item := range detection.Evidence {
+			evidence[i] = []string{item.Key, strings.Join(item.Values, ", ")}
+		}
+		printTable([]string{"FIELD", "VALUE"}, evidence)
+	}
+
+	if len(detection.Events) > 0 {
+		fmt.Println("\nEvents")
+		shown := detection.Events[:min(len(detection.Events), maxEventRows)]
+		events := make([][]string, len(shown))
+		for i, event := range shown {
+			events[i] = []string{orDash(event.ID), orDash(event.Timestamp)}
+		}
+		printTable([]string{"EVENT ID", "EVENT TIME"}, events)
+		if hidden := len(detection.Events) - len(shown); hidden > 0 {
+			fmt.Printf("… and %d more (use --output json)\n", hidden)
+		}
+	}
+}
+
+// formatDetectionRule renders the rule as "id (display name)" when the two differ.
+func formatDetectionRule(detection operations.DetectionDetail) string {
+	if detection.DetectionRuleDisplayName == "" || detection.DetectionRuleDisplayName == detection.DetectionRule {
+		return detection.DetectionRule
+	}
+	return fmt.Sprintf("%s (%s)", detection.DetectionRule, detection.DetectionRuleDisplayName)
+}
+
+// formatConfidence renders the score with its label, e.g. "85 (High)".
+func formatConfidence(score int, label string) string {
+	if label == "" {
+		return strconv.Itoa(score)
+	}
+	return fmt.Sprintf("%d (%s)", score, label)
+}
+
+// detectionAssetName falls back to the staged asset, which is what a detection
+// carries before its asset is promoted into the inventory.
+func detectionAssetName(detection operations.DetectionDetail) string {
+	if detection.AssetName != "" {
+		return detection.AssetName
+	}
+	return detection.AssetStagedName
+}
+
+func appendIfSet(rows [][]string, label, value string) [][]string {
+	if value == "" {
+		return rows
+	}
+	return append(rows, []string{label, value})
+}
+
+func orDash(value string) string {
+	if value == "" {
+		return "—"
+	}
+	return value
 }

@@ -1,0 +1,78 @@
+{
+  "slug": "DET-9C4",
+  "uid": "a1b2",
+  "event_id": "evt-55",
+  "title": "GitHub workflow configuration change in acme/web by hyperNURb",
+  "description": "A workflow file was changed outside the normal review path.",
+  "severity": 1,
+  "status": "new",
+  "confidence": 85,
+  "confidence_label": "High",
+  "detection_rule": "github_workflow_configuration_change",
+  "detection_rule_display_name": "GitHub Workflow Configuration Change",
+  "asset_name": "acme/web",
+  "asset_type": "repository",
+  "asset_staged_name": "",
+  "assignee_email": "alice@example.com",
+  "assignee_name": "Alice Smith",
+  "detected_at": "2026-09-16T18:56:10Z",
+  "grouping_key": "github:acme/web:hyperNURb",
+  "actor_key": "hyperNURb",
+  "temporal_key": "2026-09-16 18:00:00.000",
+  "linear_issue_key": "ENG-10532",
+  "jira_issue_key": "",
+  "recommendations": [
+    "Confirm the workflow change with the actor.",
+    "Review the diff on the head commit."
+  ],
+  "events": [
+    {
+      "id": "sha256=7d30",
+      "timestamp": "2026-09-16T18:56:05Z"
+    },
+    {
+      "id": "sha256=9f41",
+      "timestamp": "2026-09-16T18:12:44Z"
+    }
+  ],
+  "evidence": [
+    {
+      "key": "ACTOR",
+      "values": [
+        "hyperNURb"
+      ]
+    },
+    {
+      "key": "HEAD_COMMIT",
+      "values": [
+        "7d30ab1"
+      ]
+    },
+    {
+      "key": "REF",
+      "values": [
+        "refs/heads/main"
+      ]
+    },
+    {
+      "key": "REPO",
+      "values": [
+        "acme/web"
+      ]
+    }
+  ],
+  "extra_details": {
+    "rule_evaluated_at": "2026-09-16T19:00:00Z",
+    "rule_results": [
+      {
+        "ACTOR": "hyperNURb",
+        "DATETIME": "2026-09-16T18:00:00Z",
+        "GROUPING_KEY": "github:acme/web:hyperNURb",
+        "HEAD_COMMIT": "7d30ab1",
+        "IDS": "[{\"_ID\":\"sha256=7d30\",\"_DATETIME\":\"2026-09-16T18:56:05Z\"},{\"_ID\":\"sha256=9f41\",\"_DATETIME\":\"2026-09-16T18:12:44Z\"}]",
+        "REF": "refs/heads/main",
+        "REPO": "acme/web"
+      }
+    ]
+  }
+}

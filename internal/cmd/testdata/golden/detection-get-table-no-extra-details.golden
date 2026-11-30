@@ -1,0 +1,11 @@
+FIELD        VALUE                 
+───────────────────────────────────
+Slug         DET-9C5               
+Title        Suspicious login      
+Severity     medium                
+Status       new                   
+Confidence   40 (Medium)           
+Rule         suspicious_login      
+Asset        —                     
+Detected at  2026-09-16T18:56:10Z  
+Assignee     —                     

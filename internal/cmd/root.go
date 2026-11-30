@@ -2,10 +2,12 @@ package cmd
 
 import (
 	"encoding/json"
+	"errors"
 	"fmt"
 	"net/http"
 	"os"
 	"strings"
+	"unicode"
 
 	"github.com/charmbracelet/lipgloss"
 	"github.com/charmbracelet/x/term"
@@ -35,6 +37,10 @@ var rootCmd = &cobra.Command{
 // Execute runs the root command.
 func Execute() {
 	if err := rootCmd.Execute(); err != nil {
+		var coded interface{ ExitCode() int }
+		if errors.As(err, &coded) {
+			os.Exit(coded.ExitCode())
+		}
 		os.Exit(1)
 	}
 }
@@ -166,12 +172,35 @@ func truncateCell(s string, maxLen int) string {
 	return s[:maxLen-1] + "…"
 }
 
+// sanitizeTerminal drops control characters, so a value copied out of a log
+// cannot carry an escape sequence or a line break into the terminal.
+func sanitizeTerminal(value string) string {
+	return strings.Map(func(r rune) rune {
+		if r == '\n' || r == '\t' {
+			return ' '
+		}
+		if unicode.IsControl(r) {
+			return -1
+		}
+		return r
+	}, value)
+}
+
 // printTable prints a slice of string rows with a header row, fitting the terminal width.
 func printTable(headers []string, rows [][]string) {
 	if len(rows) == 0 {
 		fmt.Println("No results.")
 		return
 	}
+
+	cleaned := make([][]string, len(rows))
+	for i, row := range rows {
+		cleaned[i] = make([]string, len(row))
+		for j, cell := range row {
+			cleaned[i][j] = sanitizeTerminal(cell)
+		}
+	}
+	rows = cleaned
 
 	widths := make([]int, len(headers))
 	for i, h := range headers {

@@ -8,6 +8,8 @@ import (
 	"net/http"
 	"net/url"
 	"strings"
+
+	"fencer/cli/internal/httpresp"
 )
 
 const (
@@ -37,6 +39,25 @@ func (c *Client) do(req *http.Request, dest interface{}) error {
 	}
 	defer func() { _ = resp.Body.Close() }()
 	return decodeResponse(resp, dest)
+}
+
+// doText performs a request whose success body is plain text, such as a patch. Errors still come back
+// as JSON and are reported the way do reports them.
+func (c *Client) doText(req *http.Request) (string, error) {
+	req.Header.Set("Accept", acceptHeaderValue)
+	resp, err := c.HTTPClient.Do(req)
+	if err != nil {
+		return "", fmt.Errorf("request failed: %w", err)
+	}
+	defer func() { _ = resp.Body.Close() }()
+	if resp.StatusCode >= 400 {
+		return "", decodeResponse(resp, nil)
+	}
+	body, err := io.ReadAll(resp.Body)
+	if err != nil {
+		return "", fmt.Errorf("failed to read response body: %w", err)
+	}
+	return string(body), nil
 }
 
 func applyQuery(req *http.Request, query url.Values) {
@@ -118,21 +139,35 @@ func decodeResponse(resp *http.Response, dest interface{}) error {
 		if json.Unmarshal(body, &upgradeErr) == nil && upgradeErr.Detail != "" {
 			return &upgradeErr
 		}
-		return fmt.Errorf("API error %d: %s", resp.StatusCode, strings.TrimSpace(string(body)))
+		return apiError(resp, body)
 	}
 
 	if resp.StatusCode >= 400 {
-		return fmt.Errorf("API error %d: %s", resp.StatusCode, strings.TrimSpace(string(body)))
+		return apiError(resp, body)
 	}
 
 	if dest == nil {
 		return nil
 	}
 
-	if err := json.Unmarshal(body, dest); err != nil {
-		return fmt.Errorf("failed to decode response: %w", err)
+	return httpresp.DecodeJSON("failed to decode response", resp, body, dest)
+}
+
+// StatusError is an error response from the API, carrying its HTTP status code.
+type StatusError struct {
+	StatusCode int
+	Err        error
+}
+
+func (e *StatusError) Error() string { return e.Err.Error() }
+
+func (e *StatusError) Unwrap() error { return e.Err }
+
+func apiError(resp *http.Response, body []byte) error {
+	if json.Valid(body) {
+		return &StatusError{resp.StatusCode, fmt.Errorf("API error %d: %s", resp.StatusCode, httpresp.Snippet(body))}
 	}
-	return nil
+	return &StatusError{resp.StatusCode, httpresp.New("API error", resp, body)}
 }
 
 // PaginatedResponse is a generic wrapper for paginated DRF list responses.
@@ -237,12 +272,14 @@ type Organization struct {
 }
 
 // CurrentUser is the org-scoped current-user payload (subset of fields).
+// role is blank for a principal that holds grants without a membership (Fencer
+// staff); read scope ("member"/"staff"/"demo"/"none") to tell those apart.
 type CurrentUser struct {
 	ID          int    `json:"id"`
 	Email       string `json:"email"`
 	DisplayName string `json:"display_name"`
 	Role        string `json:"role"`
-	IsAdmin     bool   `json:"is_admin"`
+	Scope       string `json:"scope"`
 }
 
 // OrgUser is a member of the organization.
@@ -276,17 +313,71 @@ type Vulnerability struct {
 	AssigneeEmail     string `json:"assignee_email"`
 	AssigneeName      string `json:"assignee_name"`
 	WebURL            string `json:"web_url"`
+	Description       string `json:"description"`
+	Remediation       string `json:"remediation"`
 }
 
-// Detection represents a Fencer detection.
+// TaskDetail is a Fencer agent task as read from the retrieve endpoint.
+type TaskDetail struct {
+	Task
+	Description        string   `json:"description"`
+	Instructions       string   `json:"instructions"`
+	VulnerabilitySlugs []string `json:"vulnerability_slugs"`
+}
+
+// Task represents a Fencer agent task as read from the list endpoint.
+type Task struct {
+	ID                 int    `json:"id"`
+	Title              string `json:"title"`
+	Status             string `json:"status"`
+	Priority           int    `json:"priority"`
+	PriorityLevel      string `json:"priority_level"`
+	SourceKey          string `json:"source_key"`
+	VulnerabilityCount int    `json:"vulnerability_count"`
+}
+
+// Detection represents a Fencer detection as read from the list endpoint.
 type Detection struct {
-	ID            int    `json:"id"`
-	Slug          string `json:"slug"`
-	Title         string `json:"title"`
-	Severity      int    `json:"severity"`
-	Status        string `json:"status"`
-	AssigneeEmail string `json:"assignee_email"`
-	AssigneeName  string `json:"assignee_name"`
+	ID              int    `json:"id"`
+	Slug            string `json:"slug"`
+	Title           string `json:"title"`
+	Severity        int    `json:"severity"`
+	Status          string `json:"status"`
+	Confidence      int    `json:"confidence"`
+	ConfidenceLabel string `json:"confidence_label"`
+	AssigneeEmail   string `json:"assignee_email"`
+	AssigneeName    string `json:"assignee_name"`
+}
+
+// DetectionDetail is the full retrieve payload, which carries the evidence the
+// list projection leaves out. ExtraDetails, Recommendations and LinkedIssue are
+// JSON fields on the model, so they stay untyped here and are normalised in the
+// operations layer.
+type DetectionDetail struct {
+	Detection
+	UID                      string `json:"uid"`
+	EventID                  string `json:"event_id"`
+	Description              string `json:"description"`
+	Confidence               int    `json:"confidence"`
+	ConfidenceLabel          string `json:"confidence_label"`
+	DetectionRule            string `json:"detection_rule"`
+	DetectionRuleDisplayName string `json:"detection_rule_display_name"`
+	ExtraDetails             any    `json:"extra_details"`
+	Recommendations          any    `json:"recommendations"`
+	AssetID                  int    `json:"asset_id"`
+	AssetName                string `json:"asset_name"`
+	AssetType                string `json:"asset_type"`
+	AssetStagedID            int    `json:"asset_staged_id"`
+	AssetStagedName          string `json:"asset_staged_name"`
+	AssigneeID               int    `json:"assignee_id"`
+	AssigneeAvatarURL        string `json:"assignee_avatar_url"`
+	LinearIssueKey           string `json:"linear_issue_key"`
+	JiraIssueKey             string `json:"jira_issue_key"`
+	DetectedAt               string `json:"detected_at"`
+	GroupingKey              string `json:"grouping_key"`
+	ActorKey                 string `json:"actor_key"`
+	TemporalKey              string `json:"temporal_key"`
+	LinkedIssue              any    `json:"linked_issue"`
 }
 
 // AssetResource represents a Fencer asset inventory item.
@@ -298,6 +389,8 @@ type AssetResource struct {
 	Category     string `json:"category"`
 	Description  string `json:"description"`
 	BelongsTo    string `json:"belongs_to"`
+	OwnerEmail   string `json:"owner_email"`
+	OwnerName    string `json:"owner_name"`
 	Asset        string `json:"asset"`
 	AssetID      int    `json:"-"`
 	AssetType    string `json:"-"`
@@ -340,22 +433,31 @@ type Scan struct {
 
 // ScanDetail is the unified scan retrieve payload (ScanDetailSerializer).
 type ScanDetail struct {
-	ID                 int        `json:"id"`
-	Slug               string     `json:"slug"`
-	Status             string     `json:"status"`
-	QueuedAt           string     `json:"queued_at"`
-	StartedAt          string     `json:"started_at"`
-	FinishedAt         string     `json:"finished_at"`
-	DurationSeconds    *float64   `json:"duration_seconds"`
-	Asset              string     `json:"asset"`
-	AssetType          string     `json:"-"`
-	AssetName          string     `json:"asset_name"`
-	Branch             string     `json:"branch"`
-	TriggerType        string     `json:"trigger_type"`
-	TriggerDescription string     `json:"trigger_description"`
-	FailedReason       string     `json:"failed_reason"`
-	ErrorSuggestion    string     `json:"error_suggestion"`
-	Counts             ScanCounts `json:"counts"`
+	ID                 int           `json:"id"`
+	Slug               string        `json:"slug"`
+	Status             string        `json:"status"`
+	QueuedAt           string        `json:"queued_at"`
+	StartedAt          string        `json:"started_at"`
+	FinishedAt         string        `json:"finished_at"`
+	DurationSeconds    *float64      `json:"duration_seconds"`
+	Asset              string        `json:"asset"`
+	AssetType          string        `json:"-"`
+	AssetName          string        `json:"asset_name"`
+	Branch             string        `json:"branch"`
+	TriggerType        string        `json:"trigger_type"`
+	TriggerDescription string        `json:"trigger_description"`
+	FailedReason       string        `json:"failed_reason"`
+	ErrorSuggestion    string        `json:"error_suggestion"`
+	ImagePlatform      string        `json:"image_platform"`
+	WarningDetails     []ScanWarning `json:"warning_details"`
+	HasWarnings        bool          `json:"has_warnings"`
+	Counts             ScanCounts    `json:"counts"`
+}
+
+// ScanWarning is a problem that left a finished scan's results incomplete, such as a denied image pull.
+type ScanWarning struct {
+	Reason     string `json:"reason"`
+	Suggestion string `json:"suggestion"`
 }
 
 func (s *ScanDetail) UnmarshalJSON(data []byte) error {
@@ -466,6 +568,19 @@ type AssetInventoryConfig struct {
 }
 
 // TriggerScanResponse mirrors apps.scanners.api_serializers.TriggerScanResponseSerializer.
+// CIImageScan is a scan queued for the exact digest of a container image built in CI.
+type CIImageScan struct {
+	Scan         string `json:"scan"`
+	Artifact     string `json:"artifact"`
+	ArtifactName string `json:"artifact_name"`
+	Image        string `json:"image"`
+	Tag          string `json:"tag"`
+	Digest       string `json:"digest"`
+	Platform     string `json:"platform"`
+	Status       string `json:"status"`
+	ResultsURL   string `json:"results_url"`
+}
+
 type TriggerScanResponse struct {
 	Message string  `json:"message"`
 	ScanID  *int    `json:"scan_id,omitempty"`

@@ -101,7 +101,7 @@ func TestVulnerabilitiesGet(t *testing.T) {
 	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		gotPath = r.URL.Path
 		w.Header().Set("Content-Type", "application/json")
-		_, _ = fmt.Fprint(w, `{"id":42,"slug":"vuln-abc","title":"SQL injection","severity":1,"status":"open"}`)
+		_, _ = fmt.Fprint(w, `{"id":42,"slug":"vuln-abc","title":"SQL injection","severity":1,"status":"open","description":"Raw SQL.","remediation":"Parameterize queries."}`)
 	}))
 	defer server.Close()
 
@@ -115,7 +115,7 @@ func TestVulnerabilitiesGet(t *testing.T) {
 	if gotPath != "/api/v1/org/acme/vulnerabilities/vuln-abc/" {
 		t.Fatalf("path = %q", gotPath)
 	}
-	if result.Slug != "vuln-abc" {
+	if result.Slug != "vuln-abc" || result.Description != "Raw SQL." || result.Remediation != "Parameterize queries." {
 		t.Fatalf("unexpected result: %+v", result)
 	}
 }

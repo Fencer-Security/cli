@@ -1,0 +1,28 @@
+{
+  "attempt": "5f1c0d2e-7a3b-4c1d-9e8f-0a1b2c3d4e5f",
+  "status": "success",
+  "started_at": "2026-11-12T10:00:00Z",
+  "updated_at": "2026-11-12T10:05:00Z",
+  "group": {
+    "title": "Harden GitHub Actions workflows",
+    "vulnerabilities": [
+      "vuln-abc123",
+      "vuln-def456"
+    ]
+  },
+  "repository": "acme/web",
+  "pull_request_state": "",
+  "pull_request_number": null,
+  "pull_request_url": "",
+  "no_pull_request_reason": "github_workflows",
+  "no_pull_request_message": "The patch changes files under .github/workflows/, which Fencer's GitHub App isn't allowed to change. Apply the patch yourself.",
+  "error": "",
+  "summary": "## Summary\nPinned actions/checkout to a commit SHA.",
+  "patch_stats": {
+    "files": 1,
+    "additions": 1,
+    "deletions": 1
+  },
+  "output_expired": false,
+  "details_url": "https://app.fencer.dev/a/acme/agents/chat/5f1c/?vuln=vuln-abc123"
+}

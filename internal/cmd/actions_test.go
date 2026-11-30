@@ -58,7 +58,7 @@ func setupActionTest(t *testing.T) {
 const (
 	assignedVulnJSON  = `{"id":42,"slug":"vuln-abc","title":"X","severity":1,"status":"open","asset_id":7,"asset_type":"repository","asset_name":"web-app","web_url":"u"}`
 	orgUsersAliceJSON = `{"count":1,"next":null,"previous":null,"results":[{"id":99,"name":"Alice","email":"alice@acme.dev","avatar_url":null}]}`
-	currentUserJSON   = `{"id":77,"email":"me@acme.dev","display_name":"Me","role":"admin","is_admin":true}`
+	currentUserJSON   = `{"id":77,"email":"me@acme.dev","display_name":"Me","role":"admin","scope":"member"}`
 )
 
 func TestVulnAssignByEmail(t *testing.T) {
@@ -440,6 +440,9 @@ func TestVulnFixSchedulesAttempt(t *testing.T) {
 	}
 	if !strings.Contains(out, "Scheduled fix for vuln-abc (status: pending)") {
 		t.Errorf("unexpected output: %q", out)
+	}
+	if !strings.Contains(out, "fencer vuln fix-result vuln-abc") {
+		t.Errorf("output does not point at fix-result: %q", out)
 	}
 }
 

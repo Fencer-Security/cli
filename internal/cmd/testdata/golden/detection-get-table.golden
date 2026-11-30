@@ -1,0 +1,36 @@
+FIELD         VALUE                                                                        
+───────────────────────────────────────────────────────────────────────────────────────────
+Slug          DET-9C4                                                                      
+Title         GitHub workflow configuration change in acme/web by hyperNURb                
+Severity      high                                                                         
+Status        new                                                                          
+Confidence    85 (High)                                                                    
+Rule          github_workflow_configuration_change (GitHub Workflow Configuration Change)  
+Asset         repository (acme/web)                                                        
+Detected at   2026-09-16T18:56:10Z                                                         
+Assignee      alice@example.com                                                            
+Actor key     hyperNURb                                                                    
+Grouping key  github:acme/web:hyperNURb                                                    
+Temporal key  2026-09-16 18:00:00.000                                                      
+Linear issue  ENG-10532                                                                    
+
+Description
+A workflow file was changed outside the normal review path.
+
+Recommendations
+1. Confirm the workflow change with the actor.
+2. Review the diff on the head commit.
+
+Evidence
+FIELD        VALUE            
+──────────────────────────────
+ACTOR        hyperNURb        
+HEAD_COMMIT  7d30ab1          
+REF          refs/heads/main  
+REPO         acme/web         
+
+Events
+EVENT ID     EVENT TIME            
+───────────────────────────────────
+sha256=7d30  2026-09-16T18:56:05Z  
+sha256=9f41  2026-09-16T18:12:44Z  

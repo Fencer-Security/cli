@@ -71,7 +71,7 @@ var DetectionsUnassign = Register(Operation[DetectionsUnassignInput, DetectionsU
 		}
 		if current.AssigneeEmail == "" {
 			return DetectionsUnassignOutput{
-				Detection:         detectionFromAPI(*current),
+				Detection:         detectionFromAPI(current.Detection),
 				AlreadyUnassigned: true,
 			}, nil
 		}

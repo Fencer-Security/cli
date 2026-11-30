@@ -91,6 +91,7 @@ and never truncates; use `scan vulns --new/--resolved` with `--page` when you on
 ```sh
 fencer login                                         # PKCE browser flow — required first
 fencer logout                                        # revoke the stored token
+fencer whoami                                        # show the authenticated user for the org
 fencer org list                                      # list organizations
 fencer org use <slug>                                # set default org for the session
 ```
@@ -99,7 +100,7 @@ fencer org use <slug>                                # set default org for the s
 
 ```sh
 fencer vuln list [filters...]                        # list vulnerabilities (paginated)
-fencer vuln get <slug>                               # get a single vulnerability
+fencer vuln get <slug>                               # get a single vulnerability, with description and remediation
 fencer vuln assign <slug> --email <email>|--me       # assign to a user
 fencer vuln unassign <slug>                          # clear assignee
 fencer vuln ignore <slug> [--reason <enum>] [--notes <text>]
@@ -107,7 +108,14 @@ fencer vuln unignore <slug>
 fencer vuln defer <slug> [--days 7|14|30|90] [--reason <enum>] [--notes <text>]
 fencer vuln undefer <slug>
 fencer vuln priority <slug> --level urgent|high|moderate|low|minimal
+fencer vuln fix <slug>                               # schedule an automatic fix
+fencer vuln fix-result <slug> [--patch]              # the latest fix: status, PR or why none opened, summary, patch size
 ```
+
+`vuln fix-result --patch` prints only the fix's diff, so a patch the fix couldn't open as a pull
+request (on GitHub, one that changes `.github/workflows/`) applies with
+`fencer vuln fix-result <slug> --patch | git apply`. It exits with an error when there is nothing to
+apply yet.
 
 `vuln list` filters (all repeatable flags are server-side OR):
 

@@ -5,6 +5,8 @@
   "category": "web",
   "description": "checkout-service",
   "belongs_to": "acme",
+  "owner_email": "",
+  "owner_name": "",
   "asset_type": "application",
   "criticality": 80
 }

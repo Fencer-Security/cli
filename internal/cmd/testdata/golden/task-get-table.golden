@@ -1,0 +1,13 @@
+FIELD       VALUE           
+────────────────────────────
+Source key  lodash          
+Title       Upgrade lodash  
+Status      open            
+Priority    urgent          
+Vulns       vuln-a, vuln-b  
+
+Description
+Two services pin an old lodash.
+
+Suggested steps
+Bump and redeploy.

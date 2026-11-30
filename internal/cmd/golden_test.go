@@ -99,6 +99,7 @@ func resetState(t *testing.T) {
 	detectionAssignEmail = ""
 	detectionAssignMe = false
 	detectionResolveAs = ""
+	vulnFixResultPatch = false
 	orig := newHTTPClient
 	newHTTPClient = func(string) *http.Client { return &http.Client{} }
 	t.Cleanup(func() { newHTTPClient = orig })
@@ -137,11 +138,14 @@ func checkGolden(t *testing.T, name, got string) {
 }
 
 const (
-	orgsJSON   = `{"count":2,"next":null,"previous":null,"results":[{"id":1,"name":"Acme Corp","slug":"acme"},{"id":2,"name":"Beta Inc","slug":"beta"}]}`
-	vulnsJSON  = `{"count":1,"next":null,"previous":null,"results":[{"id":42,"slug":"vuln-abc123","title":"SQL Injection in login form","severity":1,"status":"open","asset_id":7,"asset_type":"repository","asset_name":"web-app","asset_resource_slug":"ARES-AJ3","asset_resource_kind":"repository","assignee_id":11,"assignee_email":"alice@example.com","assignee_name":"Alice Smith","web_url":"https://app.fencer.dev/a/acme/vulnerabilities/vuln-abc123/"}]}`
-	vulnJSON   = `{"id":42,"slug":"vuln-abc123","title":"SQL Injection in login form","severity":1,"status":"open","asset_id":7,"asset_type":"repository","asset_name":"web-app","asset_resource_slug":"ARES-AJ3","asset_resource_kind":"repository","assignee_id":11,"assignee_email":"alice@example.com","assignee_name":"Alice Smith","web_url":"https://app.fencer.dev/a/acme/vulnerabilities/vuln-abc123/"}`
-	assetsJSON = `{"count":2,"next":null,"previous":null,"results":[{"id":1,"slug":"AR-9R4","kind_name":"Application","provider_name":"Azure","category":"web","description":"checkout-service","belongs_to":"acme","asset_id":11,"asset_type":"application","criticality":80},{"id":2,"slug":"AR-K2X","kind_name":"Repository","provider_name":"GitHub","category":"code","description":"acme-corp/web","belongs_to":"acme","asset_id":22,"asset_type":"repository","criticality":50}]}`
-	assetJSON  = `{"id":1,"slug":"AR-9R4","kind_name":"Application","provider_name":"Azure","category":"web","description":"checkout-service","belongs_to":"acme","asset_id":11,"asset_type":"application","criticality":80}`
+	orgsJSON           = `{"count":2,"next":null,"previous":null,"results":[{"id":1,"name":"Acme Corp","slug":"acme"},{"id":2,"name":"Beta Inc","slug":"beta"}]}`
+	vulnsJSON          = `{"count":1,"next":null,"previous":null,"results":[{"id":42,"slug":"vuln-abc123","title":"SQL Injection in login form","severity":1,"status":"open","asset_id":7,"asset_type":"repository","asset_name":"web-app","asset_resource_slug":"ARES-AJ3","asset_resource_kind":"repository","assignee_id":11,"assignee_email":"alice@example.com","assignee_name":"Alice Smith","web_url":"https://app.fencer.dev/a/acme/vulnerabilities/vuln-abc123/"}]}`
+	fixResultGroupJSON = `{"attempt":"5f1c0d2e-7a3b-4c1d-9e8f-0a1b2c3d4e5f","status":"success","started_at":"2026-11-12T10:00:00Z","updated_at":"2026-11-12T10:05:00Z","group":{"title":"Harden GitHub Actions workflows","vulnerabilities":["vuln-abc123","vuln-def456"]},"repository":"acme/web","pull_request_state":null,"pull_request_number":null,"pull_request_url":null,"no_pull_request_reason":"github_workflows","no_pull_request_message":"The patch changes files under .github/workflows/, which Fencer's GitHub App isn't allowed to change. Apply the patch yourself.","error":null,"summary":"## Summary\nPinned actions/checkout to a commit SHA.","patch_stats":{"files":1,"additions":1,"deletions":1},"output_expired":false,"details_url":"https://app.fencer.dev/a/acme/agents/chat/5f1c/?vuln=vuln-abc123"}`
+	fixPatchText       = "diff --git a/.github/workflows/ci.yml b/.github/workflows/ci.yml\n--- a/.github/workflows/ci.yml\n+++ b/.github/workflows/ci.yml\n@@ -1 +1 @@\n-      - uses: actions/checkout@v4\n+      - uses: actions/checkout@11d5960 # v4.4.0\n"
+	vulnJSON           = `{"id":42,"slug":"vuln-abc123","title":"SQL Injection in login form","severity":1,"status":"open","asset_id":7,"asset_type":"repository","asset_name":"web-app","asset_resource_slug":"ARES-AJ3","asset_resource_kind":"repository","assignee_id":11,"assignee_email":"alice@example.com","assignee_name":"Alice Smith","web_url":"https://app.fencer.dev/a/acme/vulnerabilities/vuln-abc123/","description":"The login form concatenates user input into a raw SQL query.","remediation":"Use parameterized queries for every database call."}`
+	taskJSON           = `{"id":7,"title":"Upgrade lodash","status":"open","priority":90,"priority_level":"urgent","source_key":"lodash","vulnerability_count":2,"description":"Two services pin an old lodash.","instructions":"Bump and redeploy.","vulnerability_slugs":["vuln-a","vuln-b"]}`
+	assetsJSON         = `{"count":2,"next":null,"previous":null,"results":[{"id":1,"slug":"AR-9R4","kind_name":"Application","provider_name":"Azure","category":"web","description":"checkout-service","belongs_to":"acme","asset_id":11,"asset_type":"application","criticality":80},{"id":2,"slug":"AR-K2X","kind_name":"Repository","provider_name":"GitHub","category":"code","description":"acme-corp/web","belongs_to":"acme","asset_id":22,"asset_type":"repository","criticality":50}]}`
+	assetJSON          = `{"id":1,"slug":"AR-9R4","kind_name":"Application","provider_name":"Azure","category":"web","description":"checkout-service","belongs_to":"acme","asset_id":11,"asset_type":"application","criticality":80}`
 	// Multi-page fixture: 120 total, page 1 of 3 at page_size=50.
 	vulnsPagedJSON = `{"count":120,"next":"http://x/?page=2","previous":null,"results":[{"id":1,"slug":"v1","title":"A","severity":1,"status":"open","asset_id":1,"asset_type":"repository","asset_name":"a","asset_resource_slug":"ARES-X1","asset_resource_kind":"repository","web_url":"u1"}]}`
 	// Scan history fixtures
@@ -150,8 +154,13 @@ const (
 	scanVulnsJSON         = `{"count":3,"next":null,"previous":null,"results":[{"id":501,"slug":"vuln-new1","title":"Hardcoded secret","description":"AWS access key committed to config/settings.py.","severity":0,"category":"secrets","status":"open","display_status":"new","new":true,"resolved":false,"ignored":false,"live":true,"asset_id":7,"asset_type":"repository","asset_name":"web-app","location_title":"config/settings.py:42","first_seen":"2026-04-20T10:00:00Z"},{"id":502,"slug":"vuln-new2","title":"SQL Injection","description":"Login form concatenates user input into a raw SQL query.","severity":1,"category":"injection","status":"open","display_status":"new","new":true,"resolved":false,"ignored":false,"live":true,"asset_id":7,"asset_type":"repository","asset_name":"web-app","location_title":"views/login.py:88","first_seen":"2026-04-20T10:00:00Z"},{"id":400,"slug":"vuln-old","title":"Weak TLS","description":"Server accepts TLS 1.0 connections.","severity":2,"category":"crypto","status":"open","display_status":"existing","new":false,"resolved":false,"ignored":false,"live":true,"asset_id":7,"asset_type":"repository","asset_name":"web-app","location_title":"nginx.conf:12","first_seen":"2026-03-01T10:00:00Z"}]}`
 	scanVulnsNewJSON      = `{"count":2,"next":null,"previous":null,"results":[{"id":501,"slug":"vuln-new1","title":"Hardcoded secret","description":"AWS access key committed to config/settings.py.","severity":0,"category":"secrets","status":"open","display_status":"new","new":true,"resolved":false,"ignored":false,"live":true,"asset_id":7,"asset_type":"repository","asset_name":"web-app","location_title":"config/settings.py:42","first_seen":"2026-04-20T10:00:00Z"},{"id":502,"slug":"vuln-new2","title":"SQL Injection","description":"Login form concatenates user input into a raw SQL query.","severity":1,"category":"injection","status":"open","display_status":"new","new":true,"resolved":false,"ignored":false,"live":true,"asset_id":7,"asset_type":"repository","asset_name":"web-app","location_title":"views/login.py:88","first_seen":"2026-04-20T10:00:00Z"}]}`
 	scanVulnsResolvedJSON = `{"count":1,"next":null,"previous":null,"results":[{"id":400,"slug":"vuln-old","title":"Weak TLS","description":"Server accepts TLS 1.0 connections.","severity":2,"category":"crypto","status":"resolved","display_status":"resolved","new":false,"resolved":true,"ignored":false,"live":false,"asset_id":7,"asset_type":"repository","asset_name":"web-app","location_title":"nginx.conf:12","first_seen":"2026-03-01T10:00:00Z"}]}`
-	detectionsJSON        = `{"count":1,"next":null,"previous":null,"results":[{"id":55,"slug":"DET-9C4","title":"Suspicious login","severity":1,"status":"new","assignee_email":"alice@example.com","assignee_name":"Alice"}]}`
+	detectionsJSON        = `{"count":1,"next":null,"previous":null,"results":[{"id":55,"slug":"DET-9C4","title":"Suspicious login","severity":1,"status":"new","confidence":85,"confidence_label":"Very Likely","assignee_email":"alice@example.com","assignee_name":"Alice"}]}`
 	identitiesJSON        = `{"count":1,"next":null,"previous":null,"results":[{"id":11,"slug":"OID-9C4","name":"alice","email":"alice@example.com","identity_type":"user"}]}`
+	// Retrieve payload for a Sigma-converted rule: uppercase _ID/_DATETIME
+	// inside a serialized IDS array, which is how Snowflake stores it.
+	detectionDetailJSON = `{"id":55,"slug":"DET-9C4","uid":"a1b2","event_id":"evt-55","title":"GitHub workflow configuration change in acme/web by hyperNURb","description":"A workflow file was changed outside the normal review path.","severity":1,"status":"new","confidence":85,"confidence_label":"High","detection_rule":"github_workflow_configuration_change","detection_rule_display_name":"GitHub Workflow Configuration Change","asset_id":7,"asset_name":"acme/web","asset_type":"repository","assignee_id":11,"assignee_email":"alice@example.com","assignee_name":"Alice Smith","detected_at":"2026-09-16T18:56:10Z","grouping_key":"github:acme/web:hyperNURb","actor_key":"hyperNURb","temporal_key":"2026-09-16 18:00:00.000","linear_issue_key":"ENG-10532","jira_issue_key":"","recommendations":["Confirm the workflow change with the actor.","Review the diff on the head commit."],"extra_details":{"rule_evaluated_at":"2026-09-16T19:00:00Z","rule_results":[{"REPO":"acme/web","ACTOR":"hyperNURb","REF":"refs/heads/main","HEAD_COMMIT":"7d30ab1","GROUPING_KEY":"github:acme/web:hyperNURb","DATETIME":"2026-09-16T18:00:00Z","IDS":"[{\"_ID\":\"sha256=7d30\",\"_DATETIME\":\"2026-09-16T18:56:05Z\"},{\"_ID\":\"sha256=9f41\",\"_DATETIME\":\"2026-09-16T18:12:44Z\"}]"}]}}`
+	// A detection with no evidence at all, which must still render.
+	detectionBareJSON = `{"id":56,"slug":"DET-9C5","title":"Suspicious login","severity":2,"status":"new","confidence":40,"confidence_label":"Medium","detection_rule":"suspicious_login","detected_at":"2026-09-16T18:56:10Z","recommendations":[],"extra_details":{}}`
 )
 
 func TestGolden(t *testing.T) {
@@ -189,6 +198,34 @@ func TestGolden(t *testing.T) {
 			name:   "vuln-get-json",
 			args:   []string{"vuln", "get", "vuln-abc123", "--org", "acme", "--output", "json"},
 			routes: map[string]string{"/api/v1/org/acme/vulnerabilities/vuln-abc123/": vulnJSON},
+		},
+		{
+			name:   "vuln-fix-result-table",
+			args:   []string{"vuln", "fix-result", "vuln-abc123", "--org", "acme"},
+			routes: map[string]string{"/api/v1/org/acme/vulnerabilities/vuln-abc123/fix/": fixResultGroupJSON},
+		},
+		{
+			name:   "vuln-fix-result-json",
+			args:   []string{"vuln", "fix-result", "vuln-abc123", "--org", "acme", "--output", "json"},
+			routes: map[string]string{"/api/v1/org/acme/vulnerabilities/vuln-abc123/fix/": fixResultGroupJSON},
+		},
+		{
+			name: "vuln-fix-result-patch",
+			args: []string{"vuln", "fix-result", "vuln-abc123", "--org", "acme", "--patch"},
+			routes: map[string]string{
+				"/api/v1/org/acme/vulnerabilities/vuln-abc123/fix/":       fixResultGroupJSON,
+				"/api/v1/org/acme/vulnerabilities/vuln-abc123/fix/patch/": fixPatchText,
+			},
+		},
+		{
+			name:   "task-get-table",
+			args:   []string{"task", "get", "lodash", "--org", "acme"},
+			routes: map[string]string{"/api/v1/org/acme/tasks/lodash/": taskJSON},
+		},
+		{
+			name:   "task-get-json",
+			args:   []string{"task", "get", "lodash", "--org", "acme", "--output", "json"},
+			routes: map[string]string{"/api/v1/org/acme/tasks/lodash/": taskJSON},
 		},
 		{
 			name:   "asset-list-table",
@@ -259,6 +296,26 @@ func TestGolden(t *testing.T) {
 			name:   "detection-list-json",
 			args:   []string{"detection", "list", "--org", "acme", "--output", "json"},
 			routes: map[string]string{"/api/v1/org/acme/detections/": detectionsJSON},
+		},
+		{
+			name:   "detection-get-table",
+			args:   []string{"detection", "get", "DET-9C4", "--org", "acme"},
+			routes: map[string]string{"/api/v1/org/acme/detections/DET-9C4/": detectionDetailJSON},
+		},
+		{
+			name:   "detection-get-json",
+			args:   []string{"detection", "get", "DET-9C4", "--org", "acme", "--output", "json"},
+			routes: map[string]string{"/api/v1/org/acme/detections/DET-9C4/": detectionDetailJSON},
+		},
+		{
+			name:   "detection-get-table-no-extra-details",
+			args:   []string{"detection", "get", "DET-9C5", "--org", "acme"},
+			routes: map[string]string{"/api/v1/org/acme/detections/DET-9C5/": detectionBareJSON},
+		},
+		{
+			name:   "detection-get-json-no-extra-details",
+			args:   []string{"detection", "get", "DET-9C5", "--org", "acme", "--output", "json"},
+			routes: map[string]string{"/api/v1/org/acme/detections/DET-9C5/": detectionBareJSON},
 		},
 		{
 			name:   "identity-list-table",
