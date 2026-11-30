@@ -2404,6 +2404,30 @@ func (e AiPentestSetupRunStatusEnum) Valid() bool {
 	}
 }
 
+// Defines values for AiPentestSizeEnum.
+const (
+	L  AiPentestSizeEnum = "L"
+	M  AiPentestSizeEnum = "M"
+	S  AiPentestSizeEnum = "S"
+	XL AiPentestSizeEnum = "XL"
+)
+
+// Valid indicates whether the value is a known member of the AiPentestSizeEnum enum.
+func (e AiPentestSizeEnum) Valid() bool {
+	switch e {
+	case L:
+		return true
+	case M:
+		return true
+	case S:
+		return true
+	case XL:
+		return true
+	default:
+		return false
+	}
+}
+
 // Defines values for AiPentestVerificationStatusEnum.
 const (
 	AiPentestVerificationStatusEnumFail AiPentestVerificationStatusEnum = "fail"
@@ -2541,15 +2565,13 @@ func (e ArtifactTypeEnum) Valid() bool {
 
 // Defines values for AssetGraphHistoryItemStatusEnum.
 const (
-	AssetGraphHistoryItemStatusEnumCompleted          AssetGraphHistoryItemStatusEnum = "completed"
-	AssetGraphHistoryItemStatusEnumCrashed            AssetGraphHistoryItemStatusEnum = "crashed"
-	AssetGraphHistoryItemStatusEnumDiscoveringDomains AssetGraphHistoryItemStatusEnum = "discovering_domains"
-	AssetGraphHistoryItemStatusEnumFinalizing         AssetGraphHistoryItemStatusEnum = "finalizing"
-	AssetGraphHistoryItemStatusEnumPartial            AssetGraphHistoryItemStatusEnum = "partial"
-	AssetGraphHistoryItemStatusEnumQueued             AssetGraphHistoryItemStatusEnum = "queued"
-	AssetGraphHistoryItemStatusEnumRunning            AssetGraphHistoryItemStatusEnum = "running"
-	AssetGraphHistoryItemStatusEnumScanningAccounts   AssetGraphHistoryItemStatusEnum = "scanning_accounts"
-	AssetGraphHistoryItemStatusEnumScanningNetwork    AssetGraphHistoryItemStatusEnum = "scanning_network"
+	AssetGraphHistoryItemStatusEnumCompleted        AssetGraphHistoryItemStatusEnum = "completed"
+	AssetGraphHistoryItemStatusEnumCrashed          AssetGraphHistoryItemStatusEnum = "crashed"
+	AssetGraphHistoryItemStatusEnumFinalizing       AssetGraphHistoryItemStatusEnum = "finalizing"
+	AssetGraphHistoryItemStatusEnumPartial          AssetGraphHistoryItemStatusEnum = "partial"
+	AssetGraphHistoryItemStatusEnumQueued           AssetGraphHistoryItemStatusEnum = "queued"
+	AssetGraphHistoryItemStatusEnumRunning          AssetGraphHistoryItemStatusEnum = "running"
+	AssetGraphHistoryItemStatusEnumScanningAccounts AssetGraphHistoryItemStatusEnum = "scanning_accounts"
 )
 
 // Valid indicates whether the value is a known member of the AssetGraphHistoryItemStatusEnum enum.
@@ -2558,8 +2580,6 @@ func (e AssetGraphHistoryItemStatusEnum) Valid() bool {
 	case AssetGraphHistoryItemStatusEnumCompleted:
 		return true
 	case AssetGraphHistoryItemStatusEnumCrashed:
-		return true
-	case AssetGraphHistoryItemStatusEnumDiscoveringDomains:
 		return true
 	case AssetGraphHistoryItemStatusEnumFinalizing:
 		return true
@@ -2570,8 +2590,6 @@ func (e AssetGraphHistoryItemStatusEnum) Valid() bool {
 	case AssetGraphHistoryItemStatusEnumRunning:
 		return true
 	case AssetGraphHistoryItemStatusEnumScanningAccounts:
-		return true
-	case AssetGraphHistoryItemStatusEnumScanningNetwork:
 		return true
 	default:
 		return false
@@ -17766,9 +17784,7 @@ type AccessReviewItemDecide struct {
 	DecisionNote          *string                          `json:"decision_note,omitempty"`
 	DecisionReasonCode    *string                          `json:"decision_reason_code,omitempty"`
 	RestoreCarriedForward *bool                            `json:"restore_carried_forward,omitempty"`
-
-	// TargetState The access a MODIFY decision asks for: a new role, and groups to add or remove.
-	TargetState *AccessReviewTargetState `json:"target_state,omitempty"`
+	TargetState           *AccessReviewTargetState         `json:"target_state,omitempty"`
 
 	// TicketProvider * `linear` - Linear
 	// * `jira` - Jira
@@ -18001,7 +18017,7 @@ type AccessReviewStart struct {
 // * `cancelled` - Cancelled
 type AccessReviewStatusEnum string
 
-// AccessReviewTargetState The access a MODIFY decision asks for: a new role, and groups to add or remove.
+// AccessReviewTargetState defines model for AccessReviewTargetState.
 type AccessReviewTargetState struct {
 	AddGroups    *[]string `json:"add_groups,omitempty"`
 	RemoveGroups *[]string `json:"remove_groups,omitempty"`
@@ -21696,7 +21712,7 @@ type AiPentestPartCoverage_Outcome struct {
 type AiPentestPartOutcomeEnum string
 
 // AiPentestPricingEnum * `flat` - Flat price
-// * `token` - Token forecast
+// * `token` - Size-band
 type AiPentestPricingEnum string
 
 // AiPentestProbeReasonEnum * `dns` - dns
@@ -22021,6 +22037,12 @@ type AiPentestSeverityCounts struct {
 	Medium   int `json:"medium"`
 	Total    int `json:"total"`
 }
+
+// AiPentestSizeEnum * `S` - S
+// * `M` - M
+// * `L` - L
+// * `XL` - XL
+type AiPentestSizeEnum string
 
 // AiPentestSummary defines model for AiPentestSummary.
 type AiPentestSummary struct {
@@ -23188,8 +23210,6 @@ type AssetGraphHistoryItem struct {
 
 	// Status * `queued` - Queued
 	// * `running` - Running
-	// * `discovering_domains` - Discovering Domains
-	// * `scanning_network` - Scanning Network
 	// * `scanning_accounts` - Scanning cloud accounts
 	// * `finalizing` - Finalizing
 	// * `completed` - Completed
@@ -23200,8 +23220,6 @@ type AssetGraphHistoryItem struct {
 
 // AssetGraphHistoryItemStatusEnum * `queued` - Queued
 // * `running` - Running
-// * `discovering_domains` - Discovering Domains
-// * `scanning_network` - Scanning Network
 // * `scanning_accounts` - Scanning cloud accounts
 // * `finalizing` - Finalizing
 // * `completed` - Completed
@@ -25389,9 +25407,7 @@ type AutomationTemplate struct {
 	Icon                     string              `json:"icon"`
 	Key                      string              `json:"key"`
 	Name                     string              `json:"name"`
-
-	// SuggestedActionConfig The provider-agnostic config an issue-tracker template seeds: `_SUGGESTED_CONFIG_KEYS` in templates.
-	SuggestedActionConfig struct {
+	SuggestedActionConfig    struct {
 		MaxSubjectsPerRun *int                                         `json:"max_subjects_per_run,omitempty"`
 		Mode              *AutomationTemplateSuggestedActionConfigMode `json:"mode,omitempty"`
 		SkipTracked       *bool                                        `json:"skip_tracked,omitempty"`
@@ -28383,10 +28399,15 @@ type DeploymentContext struct {
 	IngressSummary []string                 `json:"ingress_summary"`
 }
 
+// DepthCredits defines model for DepthCredits.
+type DepthCredits struct {
+	Balanced int `json:"balanced"`
+	Quick    int `json:"quick"`
+	Thorough int `json:"thorough"`
+}
+
 // DepthEstimate defines model for DepthEstimate.
 type DepthEstimate struct {
-	// BaseCredits Present only when `pricing` is `token`: setup and report, at one test user.
-	BaseCredits         *int `json:"base_credits,omitempty"`
 	Credits             int  `json:"credits"`
 	DurationHighMinutes int  `json:"duration_high_minutes"`
 	DurationLowMinutes  int  `json:"duration_low_minutes"`
@@ -28395,20 +28416,16 @@ type DepthEstimate struct {
 	Likely              int  `json:"likely"`
 	Low                 int  `json:"low"`
 
-	// MaxPriceCredits Present only when `pricing` is `token`: the most a launch at this depth charges.
-	MaxPriceCredits *int `json:"max_price_credits,omitempty"`
-
-	// PriceCapped Present only when `pricing` is `token`: `price_credits` is the depth's maximum.
-	PriceCapped *bool `json:"price_capped,omitempty"`
-
 	// PriceCredits What a launch of the draft at this depth charges, in credits, under the estimate's `pricing` rule.
 	PriceCredits int `json:"price_credits"`
 
-	// WholeAppCapped Present only when `pricing` is `token`: `whole_app_price_credits` is the depth's maximum.
-	WholeAppCapped *bool `json:"whole_app_capped,omitempty"`
-
-	// WholeAppPriceCredits Present only when `pricing` is `token`: what a whole-app launch at this depth charges, at the draft's test users.
-	WholeAppPriceCredits *int `json:"whole_app_price_credits,omitempty"`
+	// Size Present only when `pricing` is `token`: the size band of the draft's selection.
+	//
+	// * `S` - S
+	// * `M` - M
+	// * `L` - L
+	// * `XL` - XL
+	Size *AiPentestSizeEnum `json:"size,omitempty"`
 }
 
 // Detection defines model for Detection.
@@ -29604,15 +29621,21 @@ type Estimate struct {
 	// PartFloorCredits The flat overhead each parent part adds to its listed price, at each depth.
 	PartFloorCredits PartFloor `json:"part_floor_credits"`
 
-	// PartPrices Each explored part's price at each depth. When `pricing` is `token`, a line at one test user without setup and report.
+	// PartPrices Each explored part's price at each depth. Empty when `pricing` is `token`: a part has no price of its own under size bands.
 	PartPrices []PartPrice `json:"part_prices"`
+
+	// PriceTable Present only when `pricing` is `token`: each size's price at each depth, in credits, at one test user.
+	PriceTable *SizePrices `json:"price_table,omitempty"`
 
 	// Pricing The rule a launch would be charged under, and which optional fields are present. Absent while token pricing is off for the organization, which prices flat.
 	//
 	// * `flat` - Flat price
-	// * `token` - Token forecast
+	// * `token` - Size-band
 	Pricing   *AiPentestPricingEnum `json:"pricing,omitempty"`
 	Signature string                `json:"signature"`
+
+	// SizeWeights Present only when `pricing` is `token`: the explored weights where M, L and XL start.
+	SizeWeights *[]int `json:"size_weights,omitempty"`
 
 	// TestUsers Present only when `pricing` is `token`: the verified test users the prices are for.
 	TestUsers *int `json:"test_users,omitempty"`
@@ -29620,7 +29643,7 @@ type Estimate struct {
 	// UserFactorTenths Present only when `pricing` is `token`: the test-user factor ×10 the prices include.
 	UserFactorTenths *int `json:"user_factor_tenths,omitempty"`
 
-	// WholeAppPriceCredits The flat price of testing the whole app, at any depth. When `pricing` is `token`, read each depth's `whole_app_price_credits` instead.
+	// WholeAppPriceCredits The flat price of testing the whole app, at any depth. Not a launch price when `pricing` is `token`: the whole app is sized from `price_table` and `size_weights` like any selection.
 	WholeAppPriceCredits int `json:"whole_app_price_credits"`
 }
 
@@ -34866,8 +34889,7 @@ type OriginRepositoryCreate struct {
 	ScanSettings *RepositoryScanConfiguration `json:"scan_settings,omitempty"`
 }
 
-// OtherAutomationActionWrite An action of a type the client does not model. The server can be a deploy ahead of the client,
-// so a client sends such an action back exactly as it read it, and the save validates it.
+// OtherAutomationActionWrite defines model for OtherAutomationActionWrite.
 type OtherAutomationActionWrite struct {
 	Config         map[string]interface{} `json:"config"`
 	EmailAddressId *int                   `json:"email_address_id,omitempty"`
@@ -39738,29 +39760,23 @@ type ReviewActionCreate struct {
 	// * `change_severity` - Change severity
 	// * `change_priority` - Change priority
 	// * `create_issue` - Create issue
-	Action ReviewActionTypeEnum `json:"action"`
-
-	// NewState What a review action sets on a finding, or what undo puts back. Each action uses some keys.
-	NewState *ReviewActionState `json:"new_state,omitempty"`
-
-	// PreviousState What a review action sets on a finding, or what undo puts back. Each action uses some keys.
-	PreviousState   *ReviewActionState `json:"previous_state,omitempty"`
-	VulnerabilityId int                `json:"vulnerability_id"`
+	Action          ReviewActionTypeEnum `json:"action"`
+	NewState        *ReviewActionState   `json:"new_state,omitempty"`
+	PreviousState   *ReviewActionState   `json:"previous_state,omitempty"`
+	VulnerabilityId int                  `json:"vulnerability_id"`
 }
 
 // ReviewActionHistoryItem defines model for ReviewActionHistoryItem.
 type ReviewActionHistoryItem struct {
-	Action    string    `json:"action"`
-	CreatedAt time.Time `json:"created_at"`
-	Id        int       `json:"id"`
-
-	// NewState What a review action sets on a finding, or what undo puts back. Each action uses some keys.
+	Action          string            `json:"action"`
+	CreatedAt       time.Time         `json:"created_at"`
+	Id              int               `json:"id"`
 	NewState        ReviewActionState `json:"new_state"`
 	PerformedByName *string           `json:"performed_by_name"`
 	Undone          bool              `json:"undone"`
 }
 
-// ReviewActionState What a review action sets on a finding, or what undo puts back. Each action uses some keys.
+// ReviewActionState defines model for ReviewActionState.
 type ReviewActionState struct {
 	AssigneeId         *int       `json:"assignee_id,omitempty"`
 	DeferDays          *int       `json:"defer_days,omitempty"`
@@ -42031,6 +42047,14 @@ type SignupSourceCount struct {
 type SignupStepCount struct {
 	Count      int  `json:"count"`
 	SignupStep *int `json:"signup_step"`
+}
+
+// SizePrices defines model for SizePrices.
+type SizePrices struct {
+	L  DepthCredits `json:"L"`
+	M  DepthCredits `json:"M"`
+	S  DepthCredits `json:"S"`
+	XL DepthCredits `json:"XL"`
 }
 
 // SlaLevelAges defines model for SlaLevelAges.

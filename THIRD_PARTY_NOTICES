@@ -28,7 +28,7 @@ Source:  https://pkg.go.dev/github.com/charmbracelet/lipgloss@v1.1.0?tab=license
 
 Package: github.com/charmbracelet/x/ansi
 License: MIT
-Source:  https://pkg.go.dev/github.com/charmbracelet/x/ansi@v0.11.9?tab=licenses
+Source:  https://pkg.go.dev/github.com/charmbracelet/x/ansi@v0.12.0?tab=licenses
 
 Package: github.com/charmbracelet/x/cellbuf
 License: MIT
@@ -84,7 +84,7 @@ Source:  https://pkg.go.dev/github.com/muesli/termenv@v0.16.0?tab=licenses
 
 Package: github.com/oapi-codegen/runtime
 License: Apache-2.0
-Source:  https://pkg.go.dev/github.com/oapi-codegen/runtime@v1.8.0?tab=licenses
+Source:  https://pkg.go.dev/github.com/oapi-codegen/runtime@v1.9.1?tab=licenses
 
 Package: github.com/pelletier/go-toml/v2
 License: MIT
@@ -120,7 +120,7 @@ Source:  https://pkg.go.dev/github.com/spf13/cobra@v1.10.2?tab=licenses
 
 Package: github.com/spf13/pflag
 License: BSD-3-Clause
-Source:  https://pkg.go.dev/github.com/spf13/pflag@v1.0.10?tab=licenses
+Source:  https://pkg.go.dev/github.com/spf13/pflag@v1.1.0?tab=licenses
 
 Package: github.com/spf13/viper
 License: MIT
@@ -132,7 +132,7 @@ Source:  https://pkg.go.dev/github.com/subosito/gotenv@v1.6.0?tab=licenses
 
 Package: github.com/xo/terminfo
 License: MIT
-Source:  https://pkg.go.dev/github.com/xo/terminfo@v1.2.0?tab=licenses
+Source:  https://pkg.go.dev/github.com/xo/terminfo@v1.3.1?tab=licenses
 
 Package: github.com/yosida95/uritemplate/v3
 License: BSD-3-Clause
@@ -140,23 +140,23 @@ Source:  https://pkg.go.dev/github.com/yosida95/uritemplate/v3@v3.0.2?tab=licens
 
 Package: go.yaml.in/yaml/v3
 License: MIT, Apache-2.0
-Source:  https://pkg.go.dev/go.yaml.in/yaml/v3@v3.0.5?tab=licenses
+Source:  https://pkg.go.dev/go.yaml.in/yaml/v3@v3.0.6?tab=licenses
 
 Package: golang.org/x/oauth2
 License: BSD-3-Clause
-Source:  https://pkg.go.dev/golang.org/x/oauth2@v0.37.0?tab=licenses
+Source:  https://pkg.go.dev/golang.org/x/oauth2@v0.38.0?tab=licenses
 
 Package: golang.org/x/sync
 License: BSD-3-Clause
-Source:  https://pkg.go.dev/golang.org/x/sync@v0.24.0?tab=licenses
+Source:  https://pkg.go.dev/golang.org/x/sync@v0.25.0?tab=licenses
 
 Package: golang.org/x/sys
 License: BSD-3-Clause
-Source:  https://pkg.go.dev/golang.org/x/sys@v0.49.0?tab=licenses
+Source:  https://pkg.go.dev/golang.org/x/sys@v0.50.0?tab=licenses
 
 Package: golang.org/x/text
 License: BSD-3-Clause
-Source:  https://pkg.go.dev/golang.org/x/text@v0.43.0?tab=licenses
+Source:  https://pkg.go.dev/golang.org/x/text@v0.44.0?tab=licenses
 
 Package: golang.org/x/time
 License: BSD-3-Clause

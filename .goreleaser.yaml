@@ -6,10 +6,6 @@ project_name: fencer
 source:
     enabled: false
 
-before:
-    hooks:
-        - make notices
-
 builds:
     - id: fencer
       main: ./cmd/fencer
